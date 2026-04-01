@@ -2,7 +2,7 @@ from bs4 import BeautifulSoup, Tag
 import re
 from Ikariam.dataStructure import Attack, Fleets, Troops, Player, backGroundData
 from typing import List, Optional, Dict, Union, Tuple
-import json
+from urllib.parse import urlparse, parse_qs
 
 
 def get_fleet(html: str):
@@ -123,3 +123,32 @@ def get_transporter_info(html: str, template) -> Dict[str, int]:
                 name = re.search(r'^js_(.+?)Tooltip$', id).group(1)
                 capacities[name] = number
     return capacities
+
+
+def get_players_id(html: str) -> Dict[str, int]:
+    soup = BeautifulSoup(html, 'html.parser')
+    table = soup.find('table', class_='table01 highscore')
+    players = {}
+    rows = table.find_all("tr")[1:]  # pomijamy header
+
+    for row in rows:
+        name_tag = row.find("td", class_="name").find("a")
+        rank = name_tag.find("i")
+        if rank:
+            rank.extract()
+
+        username = name_tag.get_text(strip=True)
+
+        action_cell = row.find("td", class_="action")
+        if not action_cell:
+            continue
+
+        link = action_cell.find("a")
+        href = link["href"]
+
+        query = urlparse(href).query
+        receiver_id = int(parse_qs(query)["receiverId"][0])
+
+        players[username] = receiver_id
+
+    return players

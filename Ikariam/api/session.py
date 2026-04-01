@@ -4,7 +4,7 @@ import numpy as np
 from functools import wraps
 from Ikariam.dataStructure import City, CityIsland, UpdateData, SendResources, PlantColony
 from Ikariam.dataStructure import HEPHAEUSTUS, CITY_VIEW, ISLAND_VIEW, TEMPLE, RELATED_CITY, MIL_VIEW, WONDER
-from Ikariam.api.htmlparser import get_fleet, get_fleet_foreign, get_wonder_lv, get_actionRequest, get_currentcityId
+from Ikariam.api.htmlparser import get_fleet, get_fleet_foreign, get_wonder_lv, get_actionRequest, get_currentcityId, get_players_id
 import time
 from datetime import datetime
 from Ikariam.api.login import get_in
@@ -361,6 +361,43 @@ class IkaBot:
             "backgroundView": ISLAND_VIEW,
             "currentIslandId": param.destIslandId,
             "templateView": "colonize",
+            "ajax": 1
+        }
+        if self._send_request(data):
+            return self.data
+
+    @ensure_action_request
+    def get_player_id(self, nick: str) -> Dict[str, int]:
+        data = {
+            "highscoreType": "score",
+            "offset": -1,
+            "view": "highscore",
+            "sbm": "Submit",
+            "searchUser": nick,
+            "backgroundView": CITY_VIEW,
+            "currentCityId": self.current_city_id,
+            "templateView": "highscore",
+            "actionRequest": self.actionrequest,
+            "ajax": 1
+        }
+        if self._send_request(data, get_html=True):
+            return get_players_id(self.html[1])
+        
+    @ensure_action_request
+    def send_cultural_goods(self, player_id: int) -> Optional[UpdateData]:
+        data = {
+            "action": "Messages",
+            "function": "send",
+            "receiverId": player_id,
+            "msgType": 77,
+            "content": "",
+            "isMission": 0,
+            "closeView": 0,
+            "allyId": 0,
+            "backgroundView": CITY_VIEW,
+            "currentCityId": self.current_city_id,
+            "templateView": "sendIKMessage",
+            "actionRequest": self.actionrequest,
             "ajax": 1
         }
         if self._send_request(data):
