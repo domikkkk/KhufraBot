@@ -3,11 +3,8 @@ from discord.ext import commands
 from discord import app_commands
 from Common import ME
 from Ikariam.Islands import Map
-# from Ikariam.queue import calc
-# from Jap.keyboard import parse_foreach
 import time
 from datetime import datetime, timedelta
-# from Ikariam.Koszty import Composition, upkeep_h
 import asyncio
 from Ikariam.api.session import ExpiredSession
 from Ikariam.api.rgBot import rgBot
@@ -70,8 +67,8 @@ async def on_ready():
     global rg_bots
     global maps
     rg_bots = {id: rgBot(guilds[id]["rg_bot"]["gf_token"], guilds[id]["rg_bot"]["nick"]) for id in guilds}
-    for id in maps:
-        maps[id].scan_map()
+    # for id in maps:
+    #     maps[id].scan_map()
     Khufra.loop.create_task(check_generals())
 
 
@@ -223,51 +220,10 @@ async def owner(interaction: discord.Interaction, name: str):
         await error(interaction, e)
 
 
-# @Khufra.tree.command(description="Stara się zamienić tekst romaji na zapis w\
-#     katakanie")
-# @app_commands.describe(text="To co chcesz dostać po japońsku w katakanie")
-# async def kana(interaction: discord.Interaction, text: str):
-#     try:
-#         res = parse_foreach(text)
-#         await interaction.response.send_message(res)
-#     except Exception as e:
-#         await error(interaction, e)
-
-
 @Khufra.tree.command(description="To chyba oczywiste...")
 async def ping(interaction: discord.Interaction):
     await interaction.response.send_message(
         f"{round(Khufra.latency * 1000, 1)}ms")
-
-
-# @Khufra.tree.command(description="Szuka możliwych koordynatów skąd przeciwnik\
-#     może skupować rg")
-# @app_commands.describe(x='Kordynat x wyspy', y="Kordynat y wyspy", h="Godziny\
-#     płynięcia", m="Minuty płynięcia", s="Sekundy płynięcia")
-# async def find(interaction: discord.Interaction, x: int, y: int, h: int,
-#                m: int, s: int):
-#     args = [x, y, h, m, s]
-#     content = f"Searching from [{x} {y}] with time {h}:{m}:{s}\n"
-#     try:
-#         res = calc(*args)
-#         await interaction.response.send_message(content)
-#         time.sleep(1)
-#         await interaction.channel.send(res)
-#     except Exception as e:
-#         await error(interaction, e)
-
-
-# @Khufra.tree.command(description="Wyznacza skład na podany czas z zapasem na\
-#     około 1h")
-# @app_commands.describe(t='Na ile h flota?', lv='Poziom przyszłości żeglugi?')
-# async def ships(interaction: discord.Interaction, t: int, lv: int = 0):
-#     try:
-#         fleet = Composition(t)
-#         upkeep = upkeep_h(fleet, lv)
-#         content = f'{fleet}\n Koszt utrzymania na 1h: {upkeep}'
-#         await interaction.response.send_message(content)
-#     except Exception as e:
-#         await error(interaction, e)
 
 
 @Khufra.tree.command(description="Discordowy licznik")
@@ -391,7 +347,7 @@ async def check_generals():
     await Khufra.wait_until_ready()
     global rg_bots
     loop = asyncio.get_running_loop()
-    channels = {id: Khufra.get_channel(guilds[id]["rg_channel"]) for id in guilds}
+    channels = {id: Khufra.get_channel(guilds[id]["rg_bot"]["rg_channel"]) for id in guilds}
     i = {id: 0 for id in guilds}
     while not Khufra.is_closed():
         try:

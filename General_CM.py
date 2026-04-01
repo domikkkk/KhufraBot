@@ -1,12 +1,10 @@
-from Common import GENERAL
+from Common import GENERAL, ME
 from discord.ext import commands
 from discord import app_commands
 import discord
 import random
-from Common import ME
 from Ikariam.api.generalBot import General
 from Ikariam.api.session import ExpiredSession
-from Ikariam.dataStructure import Attack
 import asyncio
 from typing import Dict, Tuple, List
 import json
@@ -59,7 +57,7 @@ async def on_ready():
     synced = await General_Bot.tree.sync()
     print(synced)
     global generals
-    generals = {id: General(guilds[id]["gf_token"], guilds[id]["nick"]) for id in guilds if guilds[id]["name"] == "Meduza"}
+    generals = {id: General(guilds[id]["general"]["gf_token"], guilds[id]["general"]["nick"]) for id in guilds if guilds[id]["name"] == "Leto"}
     General_Bot.loop.create_task(check_general())
 
 
@@ -115,13 +113,14 @@ async def get_stationed_units(interaction: discord.Interaction):
     app_commands.Choice(name="10min", value=600),
     app_commands.Choice(name="15min", value=900),
     app_commands.Choice(name="1h", value=3600),
+    app_commands.Choice(name="8h", value=28800),
 ])
 @decorators.check_role(["olek"])
 @decorators.restrict_to_guilds(guilds)
 async def disable(interaction: discord.Interaction, duration: app_commands.Choice[int]):
     stamper = round(time.time()) + duration.value
     user_id = interaction.user.id
-    players = guilds[interaction.guild_id].get("players")
+    players = guilds[interaction.guild_id].get("general", {"players": None}).get("players")
     player = players[str(user_id)]
 
     async def sleep_task():
@@ -148,7 +147,7 @@ async def check_general():
     await General_Bot.wait_until_ready()
     global generals
     loop = asyncio.get_running_loop()
-    channels = {id: General_Bot.get_channel(guilds[id]["general_warnings"]) for id in guilds if guilds[id]["name"] == "Meduza"}
+    channels = {id: General_Bot.get_channel(guilds[id]["general"]["general_warnings"]) for id in guilds if guilds[id]["name"] == "Leto"}
     while not General_Bot.is_closed():
         await asyncio.sleep(180)
         for id in channels:
@@ -161,8 +160,8 @@ async def check_general():
                         continue
                     # if players is not None:
                     #     whom = f"<@{players.get(whom, whom)}>"
-                    if whom == 'Furi':
-                        continue
+                    # if whom == 'Furi':
+                    #     continue
                     await channels[id].send(f"<t:{attack.when}:R> {attack.action} - {attack.who.name} {attack.who.f} => {whom} {attack.whom.f} - units: {attack.units}")
             except ExpiredSession:
                 await channels[id].send(f"<@{ME}> potrzebna nowa sesja.")

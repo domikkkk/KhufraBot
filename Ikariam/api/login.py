@@ -275,10 +275,12 @@ def save(accounts_from_req: dict, gf_token: str):
         del account["trading"]
         accounts_id[account["id"]] = account
 
-    for account in data[gf_token]:
-        if account.get("cookie"):
-            if account["id"] in accounts_id:
-                accounts_id[account["id"]]["cookie"] = account.get("cookie")
+    if gf_token in data:
+        for account in data[gf_token]:
+            if account.get("cookie"):
+                if account["id"] in accounts_id:
+                    accounts_id[account["id"]]["cookie"] = account.get("cookie")
+
     accounts_from_req = list(accounts_id.values())
 
     data[gf_token] = accounts_from_req
@@ -291,7 +293,7 @@ def save_cookie(gf_token: str, nick: str, cookie: dict):
     data = read()
     filename = Path.cwd() / "accounts.yaml"
     for account in data[gf_token]:
-        if nick == account["name"]:
+        if nick == account["name"] and not account['blocked']:
             account["cookie"] = cookie
     with open(filename, 'w') as f:
         yaml.dump(data, f, indent=4)
@@ -300,13 +302,12 @@ def save_cookie(gf_token: str, nick: str, cookie: dict):
 
 def idx(accounts: List[Dict], nick: str):
     for account in accounts:
-        if account["name"] == nick:
+        if account["name"] == nick and not account["blocked"]:
             return account
 
 
 def check_account(gf_token: str, nick: str = None):
     accounts = read()
-    update = False
     if gf_token in accounts:
         print("Found gf_token")
         account = idx(accounts[gf_token], nick)
@@ -318,7 +319,6 @@ def check_account(gf_token: str, nick: str = None):
             if lastPlayed > week_before:
                 return account
             else:
-                update = True
                 print("Last login over 1 week ago...")
         else:
             print(f"Didnt find account {nick}")
@@ -339,16 +339,16 @@ def check_account(gf_token: str, nick: str = None):
     print("Checking accounts")
     accounts = requests.get("https://lobby.ikariam.gameforge.com/api/users/me/accounts", headers=headers).json()
     if 'error' in accounts:
-        return None
+        raise ValueError
     save(accounts, gf_token)
     print("Updated accounts.")
     account = idx(accounts, nick)
     return account
 
 
-def session_expired_from_headers(headers: dict) -> bool:
-    set_cookie = headers.get("Set-Cookie", "")
-    if "deleted" in set_cookie:
+def session_expired_from_headers(html) -> bool:
+    set_cookie = html.headers.get("Set-Cookie", "")
+    if "deleted" in set_cookie or 'You need to enable JavaScript to run this app' in html.content.decode():
         return True
     return False
 
@@ -364,7 +364,7 @@ def get_in(gf_token: str, nick: str) -> Tuple[requests.Session, str, Dict]:
         s.cookies = requests.utils.cookiejar_from_dict(account["cookie"])
         link = f"https://s{server['number']}-{server['language']}.ikariam.gameforge.com/index.php"
         html = s.get(link)
-        if not session_expired_from_headers(html.headers):
+        if not session_expired_from_headers(html):
             print('Cookie ok')
             return s, html.content.decode(), server
         print("Invalid cookie. Generating new one...")
@@ -401,5 +401,5 @@ def get_in(gf_token: str, nick: str) -> Tuple[requests.Session, str, Dict]:
     url = res.json()["url"]
     html = s.get(url, verify=do_ssl_verify).text
     save_cookie(gf_token, nick, requests.utils.dict_from_cookiejar(s.cookies))
-    print("Succesfully loged in...")
+    print("Successfully logged in...")
     return s, html, server
