@@ -1,4 +1,4 @@
-from Ikariam.api.session import IkaBot
+from Ikariam import IkaBot
 import time
 import random
 import json
@@ -21,23 +21,25 @@ class Scanner:
             islands = self.bot.get_islands(50, 50, 50)
         bugs = []
         for x in islands:
-            skipped = False
             for y in islands[x]:
                 if again and isinstance(islands[x][y], dict):
-                    skipped = True
-                    continue
-                id = int(islands[x][y][0])
-                name = islands[x][y][1]
-                wonder = islands[x][y][3]
-                resource = islands[x][y][2]
-                islands[x][y] = {
-                    "id": id,
-                    "name": name,
-                    "resource": resource,
-                    "wonder": wonder,
-                    "cities": []
-                }
+                    if islands[x][y]["cities"]:
+                        continue
+                    id = int(islands[x][y]["id"])
+                else:
+                    id = int(islands[x][y][0])
+                    name = islands[x][y][1]
+                    wonder = islands[x][y][3]
+                    resource = islands[x][y][2]
+                    islands[x][y] = {
+                        "id": id,
+                        "name": name,
+                        "resource": resource,
+                        "wonder": wonder,
+                        "cities": []
+                    }
                 try:
+                    print(f"Checking {x} {y}")
                     time.sleep(random.randint(8, 12))
                     cities = self.bot.get_island_info(id)
                     cities = [city for city in cities if city.id != -1]
@@ -46,9 +48,8 @@ class Scanner:
                     bugs.append((x, y))
                     print(x, y, e)
                     continue
-            if not skipped:
-                with open(self.path, "w") as f:
-                    json.dump(islands, f, indent=4)
+            with open(self.path, "w") as f:
+                json.dump(islands, f, indent=4)
         return bugs
 
     def correct(self, bugs):

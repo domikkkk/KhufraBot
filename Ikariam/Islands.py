@@ -2,43 +2,13 @@ import json
 import numpy as np
 from typing import List, Optional, Dict, Tuple
 import copy
-from dataclasses import dataclass
-
-
-@dataclass(frozen=True)
-class Pos:
-    x: int
-    y: int
-
-
-@dataclass(frozen=True)
-class City:
-    id: int
-    name: str
-    level: int
-    ownerId: int
-    ownerName: str
-    AllyId: int
-    AllyTag: str=None
-    state: str=None
-
-
-@dataclass(frozen=True)
-class Player:
-    name: str
-    id: int
-    cities: List[City]
-
-
-@dataclass()
-class Island:
-    id: int
-    name: str
-    cities: List[City]
-    pos: Pos
+from Ikariam import Pos, Player, Island, Cityd
+import os
 
 
 def read_file(filename):
+    if not os.path.exists(filename):
+        return None
     with open(filename, 'r') as f:
         res = json.load(f)
     return res
@@ -63,40 +33,46 @@ class Map:
     def __init__(self, file) -> None:
         self.filename = file
         self.players: Dict[str|List[Pos]] = {}
+        self.map: Dict[Pos|Island] = {}
         self.different_letters = {
             'с': 'c',
             'і': 'i'
         }
 
     def scan_map(self):
-        self.players: Dict[str, List[Pos]] = {}
+        self.players: Dict[str, Player] = {}
         map = read_file(self.filename)
-        self.map: Dict[Pos|Island] = {}
-        self.cities: Dict[int|Pos] = {}
+        if not map:
+            return
         for x in map:
             for y in map[x]:
                 pos = Pos(int(x), int(y))
                 island = Island(map[x][y]["id"], map[x][y]["name"], None, pos)
                 cities = []
-                for city in map[x][y]["cities"]:
-                    if city["ownerName"] not in self.players:
-                        self.players[city["ownerName"]] = []
-                    self.players[city["ownerName"]].append(pos)
-                    self.cities[city["id"]] = pos
-                    cities.append(City(
-                        city["id"],
-                        city["name"],
-                        city["level"],
-                        city["ownerId"],
-                        city["ownerName"],
-                        city["ownerAllyId"],
-                        AllyTag=city.get("ownerAllyTag", ''),
-                        state=city.get("state", '')
-                    ))
+                for city_data in map[x][y]["cities"]:
+                    if city_data["ownerName"] not in self.players:
+                        self.players[city_data["ownerName"]] = Player(
+                            city_data["ownerName"],
+                            city_data["ownerId"], 
+                            [],
+                            city_data["ownerAllyId"],
+                            city_data.get("ownerAllyTag", '')
+                        )
+                    city = Cityd(
+                        city_data["id"],
+                        city_data["name"],
+                        pos,
+                        city_data["level"],
+                        city_data["ownerId"],
+                        city_data["ownerName"],
+                        city_data["ownerAllyId"],
+                        AllyTag=city_data.get("ownerAllyTag", ''),
+                        state=city_data.get("state", '')
+                    )
+                    self.players[city_data["ownerName"]].cities.append(city)
+                    cities.append(city)
                 island.cities = cities
                 self.map[pos] = island
-        for player in self.players:
-            self.players[player] = list(set(self.players[player]))
 
     def get_coords(self, nick) -> List[Tuple[str|List[Pos]]]:
         respond = []
@@ -104,7 +80,7 @@ class Map:
         for player in self.players:
             score = podciąg(player, nick) / max(len(player), len(nick))
             if score > 0.85:
-                respond.append((player, ["{}:{}".format(pos.x, pos.y) for pos in self.players[player]], score))
+                respond.append((player, list(set(["{}:{}".format(city.pos.x, city.pos.y) for city in self.players[player].cities])), score))
         respond.sort(key=lambda x: x[2], reverse=True)
         return respond
 
@@ -120,3 +96,10 @@ class Map:
         for letter in string.lower():
             copy += self.different_letters.get(letter, letter)
         return copy.lower()
+
+    def get_players_for_ally(self, tag: str) -> Optional[List[Player]]:
+        ally_players = []
+        for player in self.players.values():
+            if player.allyTag is not None and player.allyTag == tag:
+                ally_players.append(player)
+        return ally_players

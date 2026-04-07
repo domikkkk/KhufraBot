@@ -2,18 +2,17 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 from Common import ME
-from Ikariam.Islands import Map
 import time
 from datetime import datetime, timedelta
 import asyncio
-from Ikariam.api.session import ExpiredSession
-from Ikariam.api.rgBot import rgBot
+from Ikariam import rgBot, ExpiredSession, Map
 import random
 import json
 from typing import Dict, Tuple
 from decorators import restrict_to_guilds
 import uuid
 import re
+from views import PlayersView
 
 
 intents = discord.Intents().default()
@@ -63,12 +62,12 @@ tasks: Dict[int, Dict[str, Tuple[asyncio.Task, str, int]]] = {}
 @Khufra.event
 async def on_ready():
     synced = await Khufra.tree.sync()
-    print(len(synced))    
+    print(len(synced))
     global rg_bots
     global maps
     rg_bots = {id: rgBot(guilds[id]["rg_bot"]["gf_token"], guilds[id]["rg_bot"]["nick"]) for id in guilds}
-    # for id in maps:
-    #     maps[id].scan_map()
+    for id in maps:
+        maps[id].scan_map()
     Khufra.loop.create_task(check_generals())
 
 
@@ -76,7 +75,7 @@ async def on_ready():
 @app_commands.describe(what="Co przypomnieć?", h="Ile godzin?", m="Ile minut?", s="Ile sekund?")
 async def remindme(interaction: discord.Interaction, what: str, h:int = 0, m:int = 0, s:int = 0):
     if h == 0 and m == 0 and s == 0:
-        await interaction.response.send_message("Musisz podać czas")
+        await interaction.response.send_message("Musisz podać czas", ephemeral=True)
         return
     t = 3600 * h + 60 * m + s
     stamper = round(time.time()) + t
@@ -98,7 +97,7 @@ async def remindme(interaction: discord.Interaction, what: str, h:int = 0, m:int
     if user_id not in tasks:
         tasks[user_id] = {}
     tasks[user_id][reminder_id] = task, what, stamper
-    await interaction.response.send_message(f"Chyba załapałem, więc Ci przypomne {what} <t:{stamper}:R>")
+    await interaction.response.send_message(f"Chyba załapałem, więc Ci przypomne {what} <t:{stamper}:R>", ephemeral=True)
 
 
 @Khufra.tree.command(description="Wyświelta liste aktywnych przypomnień")
@@ -339,6 +338,20 @@ async def island(interaction: discord.Interaction, x: int, y: int, ally: str='')
                 description += f" [{ally}]"
             embed.add_field(name=name, value=description, inline=True)
         await interaction.followup.send(embed=embed)
+    except Exception as e:
+        await error(interaction, e)
+
+
+@Khufra.tree.command()
+@app_commands.describe(tag="Sojusz, z którego nazwy graczy chcemy wyświetlić")
+@restrict_to_guilds(guilds)
+async def ally(interaction: discord.Interaction, tag: str):
+    global maps
+    await interaction.response.defer()
+    try:
+        players = maps[interaction.guild_id].get_players_for_ally(tag=tag)
+        pages = PlayersView(interaction, players, tag)
+        await pages.send()
     except Exception as e:
         await error(interaction, e)
 

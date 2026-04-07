@@ -1,6 +1,6 @@
 from bs4 import BeautifulSoup, Tag
 import re
-from Ikariam.dataStructure import Attack, Fleets, Troops, Player, backGroundData
+from Ikariam.dataStructure import Attack, Fleets, Troops, Belligerent
 from typing import List, Optional, Dict, Union, Tuple
 from urllib.parse import urlparse, parse_qs
 
@@ -76,8 +76,8 @@ def get_attacks(html: str) -> List[Attack]:
             break
         cells = row.find_all('td')
         date = get_date(cells[0])
-        who = Player(*[clean_whitespace(x.text) for x in cells[3].find_all('a', class_="bold")])
-        whom = Player(*[clean_whitespace(x.text) for x in cells[4].find_all('a', class_="bold")])
+        who = Belligerent(*[clean_whitespace(x.text) for x in cells[3].find_all('a', class_="bold")])
+        whom = Belligerent(*[clean_whitespace(x.text) for x in cells[4].find_all('a', class_="bold")])
         attack = Attack(date, cells[1].text.strip(), cells[2].text.strip(), who, whom)
         attacks.append(attack)
     return attacks

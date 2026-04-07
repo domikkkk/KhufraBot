@@ -27,3 +27,5 @@ blasty.py
 planter*
 pomiary.json
 rg_info*
+cultural_sender.py
+*.json

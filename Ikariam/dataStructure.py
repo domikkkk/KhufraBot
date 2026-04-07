@@ -41,7 +41,43 @@ class Rg_Keeper:
 
 
 @dataclass(frozen=True)
+class Pos:
+    x: int
+    y: int
+
+
+@dataclass(frozen=True)
+class Cityd:
+    id: int
+    name: str
+    pos: Pos
+    level: int
+    ownerId: int
+    ownerName: str
+    AllyId: int
+    AllyTag: str=None
+    state: str=None
+
+
+@dataclass()
 class Player:
+    name: str
+    id: int
+    cities: List[Cityd]
+    allyId: int
+    allyTag: str=None
+
+
+@dataclass()
+class Island:
+    id: int
+    name: str
+    cities: List[Cityd]
+    pos: Pos
+
+
+@dataclass(frozen=True)
+class Belligerent:
     name: str
     f: str
 
@@ -51,8 +87,8 @@ class Attack:
     when:str
     action: str
     units: str
-    who: Player
-    whom: Player
+    who: Belligerent
+    whom: Belligerent
 
 
 @dataclass(frozen=True)
@@ -241,7 +277,7 @@ class curResources:
 
 
 @dataclass
-class headerData:
+class HeaderData:
     freeFreighters: int  # transportowce
     freeTransporters: int  # handlowe
     gold: float
@@ -272,7 +308,7 @@ class headerData:
 class UpdateData:
     actionRequest: str
     backgroundData: backGroundData
-    headerdata: headerData
+    headerdata: HeaderData
 
     def __init__(self, kwargs: dict):
         if isinstance(kwargs, list):
@@ -280,7 +316,7 @@ class UpdateData:
         backgrounddata = kwargs.get("backgroundData")
         self.actionRequest = kwargs.get("actionRequest")
         self.backgroundData = backGroundData(backgrounddata) if backgrounddata else None
-        self.headerdata = headerData(kwargs.get("headerData"))
+        self.headerdata = HeaderData(kwargs.get("headerData"))
     
 
     # Dorobić w backgrounddate dane jak mamy widok wyspy

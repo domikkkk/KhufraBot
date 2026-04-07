@@ -1,7 +1,7 @@
 import discord
 from discord.ui import View
 from typing import List
-from Ikariam.dataStructure import Attack
+from Ikariam import Attack
 from datetime import datetime
 import random
 
@@ -22,16 +22,16 @@ class AttackPages(View):
     def __init__(self, interaction: discord.Interaction, attacks: List[Attack]):
         super().__init__(timeout=180)
         self.interaction: discord.Interaction = interaction
-        self.attacks = list(chunk_attacks(attacks))
+        self.pages = list(chunk_attacks(attacks))
         self.page = 0
         self.message = None
 
     def get_embed(self):
         embed = discord.Embed(
-            title=f"Stacjonujące jednostki — strona {self.page+1}/{len(self.attacks)}",
+            title=f"Stacjonujące jednostki — strona {self.page+1}/{len(self.pages)}",
             color= (lambda: random.randint(0, 0xffffff)%(0xffffff+1))()
         )
-        for a in self.attacks[self.page]:
+        for a in self.pages[self.page]:
             embed.add_field(
                 name=f"{a.who.name} {a.who.f} → {a.whom.name} {a.whom.f}",
                 value=format_(a),
@@ -40,7 +40,7 @@ class AttackPages(View):
         return embed
 
     async def send(self):
-        if not self.attacks:   # <-- PUSTA LISTA
+        if not self.pages:   # <-- PUSTA LISTA
             await self.interaction.followup.send(
                 "Brak stacjonujących jednostek.",
                 ephemeral=True
@@ -54,7 +54,7 @@ class AttackPages(View):
 
     @discord.ui.button(label="◀️", style=discord.ButtonStyle.secondary)
     async def prev(self, interaction: discord.Interaction, button):
-        self.page = (self.page - 1) % len(self.attacks)
+        self.page = (self.page - 1) % len(self.pages)
         await interaction.response.edit_message(
             embed=self.get_embed(),
             view=self
@@ -62,7 +62,7 @@ class AttackPages(View):
 
     @discord.ui.button(label="▶️", style=discord.ButtonStyle.secondary)
     async def next(self, interaction: discord.Interaction, button):
-        self.page = (self.page + 1) % len(self.attacks)
+        self.page = (self.page + 1) % len(self.pages)
         await interaction.response.edit_message(
             embed=self.get_embed(),
             view=self

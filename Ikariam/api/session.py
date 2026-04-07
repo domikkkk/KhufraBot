@@ -384,13 +384,13 @@ class IkaBot:
             return get_players_id(self.html[1])
         
     @ensure_action_request
-    def send_cultural_goods(self, player_id: int) -> Optional[UpdateData]:
+    def send_cultural_goods(self, player_id: int, content: str="") -> Optional[UpdateData]:
         data = {
             "action": "Messages",
             "function": "send",
             "receiverId": player_id,
             "msgType": 77,
-            "content": "",
+            "content": content,
             "isMission": 0,
             "closeView": 0,
             "allyId": 0,

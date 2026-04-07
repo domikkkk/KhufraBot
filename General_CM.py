@@ -3,8 +3,7 @@ from discord.ext import commands
 from discord import app_commands
 import discord
 import random
-from Ikariam.api.generalBot import General
-from Ikariam.api.session import ExpiredSession
+from Ikariam import General, ExpiredSession
 import asyncio
 from typing import Dict, Tuple, List
 import json
@@ -12,7 +11,7 @@ import decorators
 from datetime import datetime
 from dataclasses import asdict
 import time
-from views.AttackPages import AttackPages
+from views import AttackPages
 
 
 intents = discord.Intents().default()
