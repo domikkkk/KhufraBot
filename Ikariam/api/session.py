@@ -2,9 +2,9 @@ from typing import Dict, Optional, List, Tuple
 import requests
 import numpy as np
 from functools import wraps
-from Ikariam.dataStructure import City, CityIsland, UpdateData, SendResources, PlantColony
+from Ikariam.dataStructure import City, CityIsland, UpdateData, SendResources, PlantColony, Troops, Coords
 from Ikariam.dataStructure import HEPHAEUSTUS, CITY_VIEW, ISLAND_VIEW, TEMPLE, RELATED_CITY, MIL_VIEW, WONDER
-from Ikariam.api.htmlparser import get_fleet, get_fleet_foreign, get_wonder_lv, get_actionRequest, get_currentcityId, get_players_id
+from Ikariam.api.htmlparser import get_city_units, get_fleet_foreign, get_wonder_lv, get_actionRequest, get_currentcityId, get_players_id
 import time
 from datetime import datetime
 from Ikariam.api.login import get_in
@@ -96,7 +96,8 @@ class IkaBot:
                 return True
             self.data = UpdateData(result[0][1])
             if self.data is not None:
-                self.actionrequest = self.data.actionRequest
+                if self.data.actionRequest is not None:
+                    self.actionrequest = self.data.actionRequest
             if get_html:
                 self.updateTemplateData = result[2][1]
                 self.html = result[1][1]
@@ -389,7 +390,7 @@ class IkaBot:
             "action": "Messages",
             "function": "send",
             "receiverId": player_id,
-            "msgType": 77,
+            "msgType": 77,  # kulturka
             "content": content,
             "isMission": 0,
             "closeView": 0,
@@ -403,10 +404,47 @@ class IkaBot:
         if self._send_request(data):
             return self.data
 
+
+# --------------------------------------------------------------------------------------- #
+#                                       Actions                                           #
+# --------------------------------------------------------------------------------------- #
+
+    @ensure_action_request
+    def pillage(self, troops: Troops, coords: Coords, target_city_name: str, ownerName: str=None):
+        destIslandId = self.get_island_id(coords.x, coords.y)
+        island_info = self.get_island_info(destIslandId)
+        possible_cities: List[CityIsland] = []
+        for city in island_info:
+            if city.name != target_city_name:
+                continue
+            if city.state != '':
+                continue
+            if ownerName and city.ownerName != ownerName:
+                continue
+            possible_cities.append(city)
+        if len(possible_cities) > 1:
+            raise Exception('To many cities')
+        
+        data = troops.build_dict_for_movement()
+        data["actionRequest"] = self.actionrequest
+        data["function"] = "sendArmyPlunderSea"
+        data["ajax"] = 1
+        data["action"] = "transportOperations"
+        data["currentIslandId"] = self.current_island_id
+        data["transporter"] = self.data.headerdata.freeTransporters - 10
+        data["barbarianVillage"] = 0
+        data["backgroundView"] = ISLAND_VIEW
+        data["templateView"] = "plunder"
+        data["islandId"] = destIslandId
+        data["destinationCityId"] = possible_cities[0].id
+        if self._send_request(data):
+            return self.data
+
+
 # ---------------------------------------------------------------------------------------
 
     @ensure_action_request
-    def get_city_units(self, city_id: int):
+    def get_city_units(self, city_id: int, land=True):
         data = {
             "view": MIL_VIEW if self.dict_of_cities[city_id].is_own else RELATED_CITY,
             "activeTab": "tabShips",
@@ -418,7 +456,7 @@ class IkaBot:
             "ajax": 1
         }
         if self._send_request(data, get_html=True):
-            return get_fleet(self.html[1])
+            return get_city_units(self.html[1], land=land)
 
 
 

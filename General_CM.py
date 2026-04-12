@@ -155,12 +155,8 @@ async def check_general():
                 # players = guilds[id].get("players")
                 for attack in attacks:
                     whom = attack.whom.name
-                    if attack.who.name in "Barbarzyńcy" or attack.units == '1' or whom in whom_timeout:
+                    if attack.who.name in "Barbarzyńcy" or attack.units < 100 or whom in whom_timeout:
                         continue
-                    # if players is not None:
-                    #     whom = f"<@{players.get(whom, whom)}>"
-                    # if whom == 'Furi':
-                    #     continue
                     await channels[id].send(f"<t:{attack.when}:R> {attack.action} - {attack.who.name} {attack.who.f} => {whom} {attack.whom.f} - units: {attack.units}")
             except ExpiredSession:
                 await channels[id].send(f"<@{ME}> potrzebna nowa sesja.")

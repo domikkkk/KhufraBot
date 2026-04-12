@@ -1,4 +1,5 @@
-from Ikariam import IkaBot, PlantColony
+from Ikariam.api.session import IkaBot
+from Ikariam.dataStructure import PlantColony
 import time
 import random
 

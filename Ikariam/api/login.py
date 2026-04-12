@@ -327,7 +327,7 @@ def check_account(gf_token: str, nick: str = None):
         "sec-fetch-site": "same-origin",
         "sec-fetch-mode": "cors",
         "sec-fetch-dest": "empty",
-        "sec-ch-ua-platform": '"Windows"',
+        "sec-ch-ua-platform": "Windows",
         "sec-ch-ua-mobile": "?0",
         "sec-ch-ua": '"Google Chrome";v="141", "Not?A_Brand";v="8", "Chromium";v="141"',
         "referer": "https://lobby.ikariam.gameforge.com/pl_PL/accounts",

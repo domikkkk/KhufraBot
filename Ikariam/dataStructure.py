@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, asdict
 from typing import List, Any, Dict
 
 
@@ -32,6 +32,39 @@ MIL_VIEW = "cityMilitary"
 RELATED_CITY = "relatedCities"
 
 
+class Units:
+    from_troops = {
+        'hoplici': ('303', 3),
+        'giganty': ('308', 12),
+        "oszczepy": ('315', 1),
+        "wojownicy": ('302', 4),
+        "procarze": ('301', 2),
+        "lucznicy": ('313', 4),
+        "strzelcy": ('304', 3),
+        "tarany": ('307', 15),
+        "katapulty": ('306', 25),
+        "mozdzierze": ('305', 30),
+        "zyrki": ('312', 15),
+        "balony": ('309', 45),
+        "kucharze": ('310', 10),
+        "medycy": ('311', 20),
+        "spartanie": ('319', 0)
+    }
+    from_fleets = {
+        "miotacze": ('211', 25),
+        "parowy": ('216', 45),
+        "taranki": ('210', 15),
+        "balisty": ('213', 20),
+        "katapulty": ('214', 35),
+        "mozdzierze": ('215', 50),
+        "rakiety": ('217', 55),
+        "podwodne": ('212', 50),
+        "smigi": ('218', 5),
+        "balony": ('219', 100),
+        "pomoce": ('220', 100)
+    }
+
+
 
 @dataclass
 class Rg_Keeper:
@@ -41,7 +74,7 @@ class Rg_Keeper:
 
 
 @dataclass(frozen=True)
-class Pos:
+class Coords:
     x: int
     y: int
 
@@ -50,7 +83,7 @@ class Pos:
 class Cityd:
     id: int
     name: str
-    pos: Pos
+    pos: Coords
     level: int
     ownerId: int
     ownerName: str
@@ -73,13 +106,14 @@ class Island:
     id: int
     name: str
     cities: List[Cityd]
-    pos: Pos
+    pos: Coords
 
 
 @dataclass(frozen=True)
 class Belligerent:
     name: str
     f: str
+    cityid: int
 
 
 @dataclass(frozen=True)
@@ -116,6 +150,17 @@ class Troops:
     medycy: int
     spartanie: int
 
+    def build_dict_for_movement(self):
+        result = {}
+        troops = asdict(self)
+        cargo_army = 'cargo_army_'
+        for troop in troops:
+            data = Units.from_troops[troop]
+            if troops[troop] > 0:
+                result[cargo_army+data[0]+'_upkeep'] = data[1]
+                result[cargo_army+data[0]] = troops[troop]
+        return result
+
 
 @dataclass
 class Fleets:
@@ -130,6 +175,17 @@ class Fleets:
     smigi: int
     balony: int
     pomoce: int
+
+    def build_dict_for_movement(self):
+        result = {}
+        fleets = asdict(self)
+        cargo_fleet = 'cargo_fleet_'
+        for fleet in fleets:
+            data = Units.from_fleets[fleet]
+            if fleets[fleet] > 0:
+                result[cargo_fleet+data[0]+'_upkeep'] = data[1]
+                result[cargo_fleet+data[0]] = fleets[fleet]
+        return result
 
 
 @dataclass

@@ -109,3 +109,19 @@ class General(IkaBot):
 
     def get_open_battle(self) -> List[Attack]:
         return sorted(self.open_battle.keys(), key=lambda x: x.whom.name)
+    
+    @ensure_embassy
+    def get_ally_movements(self):
+        data = {
+            "view": "embassyGeneralAttacksFromAlly",
+            "cityId": self.current_city_id,
+            "position": self.embassy_position,
+            "backgroundView": CITY_VIEW,
+            "currentCityId": self.current_city_id,
+            "templateView": "embassyGeneralAttacksFromAlly",
+            "currentTab": "tabUnits",
+            "actionRequest": self.actionrequest,
+            "ajax": 1
+        }
+        if self._send_request(data, get_html=True):
+            return self.html[1]

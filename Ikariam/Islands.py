@@ -2,7 +2,7 @@ import json
 import numpy as np
 from typing import List, Optional, Dict, Tuple
 import copy
-from Ikariam import Pos, Player, Island, Cityd
+from Ikariam.dataStructure import Coords, Player, Island, Cityd
 import os
 
 
@@ -32,8 +32,8 @@ def podciąg(s1: str, s2: str):
 class Map:
     def __init__(self, file) -> None:
         self.filename = file
-        self.players: Dict[str|List[Pos]] = {}
-        self.map: Dict[Pos|Island] = {}
+        self.players: Dict[str|List[Coords]] = {}
+        self.map: Dict[Coords|Island] = {}
         self.different_letters = {
             'с': 'c',
             'і': 'i'
@@ -46,7 +46,7 @@ class Map:
             return
         for x in map:
             for y in map[x]:
-                pos = Pos(int(x), int(y))
+                pos = Coords(int(x), int(y))
                 island = Island(map[x][y]["id"], map[x][y]["name"], None, pos)
                 cities = []
                 for city_data in map[x][y]["cities"]:
@@ -74,7 +74,7 @@ class Map:
                 island.cities = cities
                 self.map[pos] = island
 
-    def get_coords(self, nick) -> List[Tuple[str|List[Pos]]]:
+    def get_coords(self, nick) -> List[Tuple[str|List[Coords]]]:
         respond = []
         nick = self.get_mapped(nick)
         for player in self.players:
@@ -85,7 +85,7 @@ class Map:
         return respond
 
     def get_cities_from_island(self, x, y, *, ally='') -> Optional[Island]:
-        island: Island = copy.deepcopy(self.map.get(Pos(x, y), None))
+        island: Island = copy.deepcopy(self.map.get(Coords(x, y), None))
         if ally != '':
             cities = [city for city in island.cities if city.AllyTag is not None and ally.lower() in self.get_mapped(city.AllyTag)]
             island.cities = cities

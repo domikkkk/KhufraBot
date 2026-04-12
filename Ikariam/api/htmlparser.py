@@ -5,21 +5,22 @@ from typing import List, Optional, Dict, Union, Tuple
 from urllib.parse import urlparse, parse_qs
 
 
-def get_fleet(html: str):
+def get_city_units(html: str, land) -> Optional[Union[Troops, Fleets]]:
+    id = 'tabUnits' if land else 'tabShips'
+    units = Troops if land else Fleets
     soup = BeautifulSoup(html, 'html.parser')
-    tab_ships_div = soup.find('div', id='tabShips')
-    content = tab_ships_div.find_all('div', class_='contentBox01h')[0]
-    tables = content.find_all('table', class_='militaryList') if tab_ships_div else []
-    ships_data = {}
+    units_div = soup.find('div', id=id)
+    content = units_div.find_all('div', class_='contentBox01h')[0]
+    tables = content.find_all('table', class_='militaryList') if units_div else []
+    units_count = []
     for table in tables:
-        header_row = table.find('tr', class_='title_img_row')
-        headers = header_row.find_all('div', class_='tooltip') if header_row else []
-        ships = [(header.text, header.find_parent('div').get('class')[1][1:]) for header in headers]
+        # header_row = table.find('tr', class_='title_img_row')
+        # headers = header_row.find_all('div', class_='tooltip') if header_row else []
+        # ids = [header.find_parent('div').get('class')[1][1:] for header in headers]
         count_row = table.find('tr', class_='count')
-        counts = [td.text.strip() for td in count_row.find_all('td')[1:]]
-        for (name, ship_id), count in zip(ships, counts):
-            ships_data[name] = {'id': ship_id, 'count': count}
-    return ships_data
+        counts = [int(td.text.strip().replace(',', '').replace('-', '')) for td in count_row.find_all('td')[1:]]
+        units_count += counts
+    return units(*units_count)
 
 
 def get_fleet_foreign(html: str):
@@ -72,12 +73,22 @@ def get_attacks(html: str) -> List[Attack]:
     attacks = []
     for row in table.find_all('tr')[1:]:
         row: Tag
-        if "No members of your alliance are being attacked at the moment." in row.text:
+        if "No members of your alliance are being attacked at the moment." in row.text\
+            or "There are no military actions taking place in your alliance." in row.text:
             break
         cells = row.find_all('td')
         date = get_date(cells[0])
-        who = Belligerent(*[clean_whitespace(x.text) for x in cells[3].find_all('a', class_="bold")])
-        whom = Belligerent(*[clean_whitespace(x.text) for x in cells[4].find_all('a', class_="bold")])
+
+        name, ffrom = cells[3].find_all('a', class_="bold")
+        query = urlparse(ffrom['href']).query
+        city_id = parse_qs(query)["cityId"][0]
+        who = Belligerent(clean_whitespace(name.text), clean_whitespace(ffrom.text), int(city_id))
+
+        name, ffrom = cells[4].find_all('a', class_="bold")
+        query = urlparse(ffrom['href']).query
+        city_id = parse_qs(query)["cityId"][0]
+        whom = Belligerent(clean_whitespace(name.text), clean_whitespace(ffrom.text), int(city_id))
+
         attack = Attack(date, cells[1].text.strip(), cells[2].text.strip(), who, whom)
         attacks.append(attack)
     return attacks
