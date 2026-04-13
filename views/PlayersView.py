@@ -17,7 +17,7 @@ def chunk_players(players: List[Player], size=25):
 
 class PlayersView(View):
     def __init__(self, interaction: discord.Interaction, players: List[Player], tag:str):
-        super().__init__(timeout=180)
+        super().__init__(timeout=None)
         self.interaction: discord.Interaction = interaction
         self.tag=tag
         self.pages = list(chunk_players(players))
