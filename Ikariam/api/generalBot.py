@@ -1,6 +1,6 @@
 from typing import List, Optional, Dict, Union
 from Ikariam.api.session import IkaBot, ensure_action_request
-from Ikariam.dataStructure import Attack, Attacks, Fleets, Troops, EMBASSY, CITY_VIEW
+from Ikariam.dataStructure import Attack, Attacks, Fleets, Troops, EMBASSY, CITY_VIEW, ActiveBattle
 from Ikariam.api.htmlparser import get_attacks, get_units
 
 
@@ -50,8 +50,7 @@ class General(IkaBot):
         if self._send_request(data, get_html=True):
             return get_attacks(self.html[1])
 
-    def get_attacks(self) -> Optional[Attacks]:
-        attacks = self.get_attacks_to_Ally()
+    def get_attacks(self, attacks: List[Attack]) -> Optional[Attacks]:
         if not attacks:
             return None
         occupy = []
@@ -67,7 +66,7 @@ class General(IkaBot):
         return Attacks(occupy, open_battle, station)
 
     def analyse_attacks(self) -> List[Attack]:
-        attacks = self.get_attacks()
+        attacks = self.get_attacks(self.get_attacks_to_Ally())
         if not attacks:
             return []
         # occupation
@@ -111,7 +110,7 @@ class General(IkaBot):
         return sorted(self.open_battle.keys(), key=lambda x: x.whom.name)
     
     @ensure_embassy
-    def get_ally_movements(self):
+    def get_ally_movements(self) -> Optional[List[Attack]]:
         data = {
             "view": "embassyGeneralAttacksFromAlly",
             "cityId": self.current_city_id,
@@ -124,4 +123,31 @@ class General(IkaBot):
             "ajax": 1
         }
         if self._send_request(data, get_html=True):
-            return self.html[1]
+            return get_attacks(self.html[1])
+
+    def analyse_Ally_attacks(self) -> List[ActiveBattle]:
+        attacks = self.get_attacks(self.get_ally_movements())
+        if not attacks:
+            return []
+        places = {}
+        whoes = {}
+        for attack in attacks.open_battle:
+            if attack.whom.cityid not in places:
+                places[attack.whom.cityid] = []
+            if attack.whom.cityid not in whoes:
+                whoes[attack.whom.cityid] = attack.whom
+            places[attack.whom.cityid].append(attack)
+
+        for attack in attacks.occupy:
+            if 'loading' in attack.action.lower() or 'return' in attack.action.lower():
+                continue
+            if attack.whom.cityid not in places:
+                places[attack.whom.cityid] = []
+            if attack.whom.cityid not in whoes:
+                whoes[attack.whom.cityid] = attack.whom
+            places[attack.whom.cityid].append(attack)
+        
+        for placeid in places:
+            places[placeid] = sorted(places[placeid], key=lambda x: x.when)
+
+        return [ActiveBattle(whoes[cityId], places[cityId]) for cityId in places]

@@ -11,7 +11,7 @@ import decorators
 from datetime import datetime
 from dataclasses import asdict
 import time
-from views import AttackPages
+from views import AttackPages, AllyAttacksView
 
 
 intents = discord.Intents().default()
@@ -102,6 +102,30 @@ async def get_stationed_units(interaction: discord.Interaction):
     units = generals[interaction.guild_id].get_stationed_units()
     pages = AttackPages(interaction, units)
     await pages.send()
+
+
+@General_Bot.tree.command()
+@decorators.check_role(["olek"])
+@decorators.restrict_to_guilds(guilds)
+async def get_ally_attacks(interaction: discord.Interaction):
+    global generals
+    await interaction.response.defer(thinking=True)
+    try:
+        battles = generals[interaction.guild_id].analyse_Ally_attacks()
+        if not battles:
+            await interaction.followup.send(
+                "Brak aktywnych bitew."
+            )
+            return
+
+        view = AllyAttacksView(battles)
+
+        await interaction.followup.send(
+            "Wybierz bitwe:",
+            view=view
+        )
+    except Exception as e:
+        await error(interaction, e)
 
 
 @General_Bot.tree.command(description="Tylko dla wtajemniczonych")

@@ -132,6 +132,12 @@ class Attacks:
     station: List[Attack]
 
 
+@dataclass(frozen=True)
+class ActiveBattle:
+    where: Belligerent
+    actions: List[Attack]
+
+
 @dataclass
 class Troops:
     hoplici: int

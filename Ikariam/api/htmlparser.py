@@ -89,7 +89,7 @@ def get_attacks(html: str) -> List[Attack]:
         city_id = parse_qs(query)["cityId"][0]
         whom = Belligerent(clean_whitespace(name.text), clean_whitespace(ffrom.text), int(city_id))
 
-        attack = Attack(date, cells[1].text.strip(), cells[2].text.strip(), who, whom)
+        attack = Attack(date, cells[1].text.strip(), int(cells[2].text.strip()), who, whom)
         attacks.append(attack)
     return attacks
 
