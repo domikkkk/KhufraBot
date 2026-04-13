@@ -14,6 +14,10 @@ import time
 from views import AttackPages, AllyAttacksView
 
 
+MAX_VIEWS = 2
+
+
+
 intents = discord.Intents().default()
 intents.members = True
 intents.message_content = True
@@ -31,7 +35,28 @@ General_Bot = commands.Bot(command_prefix='?', intents=intents)
 tasks: Dict[int, Tuple[asyncio.Task, int]] = {}
 whom_timeout: List[str] = []
 
+active_views: Dict[int, List[Tuple[AllyAttacksView, discord.Message]]] = {}
+guild_locks: Dict[int, asyncio.Lock] = {}
+
 get_color = lambda: random.randint(0, 0xffffff)%(0xffffff+1)
+
+
+
+async def register_view(guild_id: int, view: AllyAttacksView, msg):
+    if guild_id not in guild_locks:
+        guild_locks[guild_id] = asyncio.Lock()
+    async with guild_locks[guild_id]:
+        active_views.setdefault(guild_id, []).append((view, msg))
+
+        while len(active_views[guild_id]) > MAX_VIEWS:
+            old_view, old_msg = active_views[guild_id].pop(0)
+
+            old_view.stop()
+
+            try:
+                await old_msg.edit(view=None)
+            except (discord.NotFound, discord.Forbidden):
+                pass
 
 
 async def error(interaction: discord.Interaction, e: Exception):
@@ -111,7 +136,7 @@ async def get_ally_attacks(interaction: discord.Interaction):
     global generals
     await interaction.response.defer(thinking=True)
     try:
-        battles = generals[interaction.guild_id].analyse_Ally_attacks()
+        battles = generals[interaction.guild_id].active_battles
         if not battles:
             await interaction.followup.send(
                 "Brak aktywnych bitew."
@@ -120,10 +145,12 @@ async def get_ally_attacks(interaction: discord.Interaction):
 
         view = AllyAttacksView(battles)
 
-        await interaction.followup.send(
-            "Wybierz bitwe:",
+        msg = await interaction.followup.send(
+            "Bitwy",
             view=view
         )
+
+        await register_view(view, msg)
     except Exception as e:
         await error(interaction, e)
 
@@ -172,7 +199,7 @@ async def check_general():
     loop = asyncio.get_running_loop()
     channels = {id: General_Bot.get_channel(guilds[id]["general"]["general_warnings"]) for id in guilds if guilds[id]["name"] == "Leto"}
     while not General_Bot.is_closed():
-        await asyncio.sleep(180)
+        await asyncio.sleep(120)
         for id in channels:
             try:
                 attacks = await loop.run_in_executor(None, generals[id].analyse_attacks)
@@ -187,6 +214,17 @@ async def check_general():
                 exit(0)
             except Exception as e:
                 with open("general_error.txt", 'a') as f:
+                    f.write(str(e))
+
+        await asyncio.sleep(120)
+        for id in channels:
+            try:
+                await loop.run_in_executor(None, generals[id].analyse_Ally_attacks)
+            except ExpiredSession:
+                await channels[id].send(f"<@{ME}> potrzebna nowa sesja.")
+                exit(0)
+            except Exception as e:
+                with open("general_error2.txt", 'a') as f:
                     f.write(str(e))
 
 

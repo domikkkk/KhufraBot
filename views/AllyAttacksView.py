@@ -53,7 +53,7 @@ class MultiSelect(Select):
 
 class AllyAttacksView(View):
     def __init__(self, battles: List[ActiveBattle]):
-        super().__init__(timeout=300)  # Można też podać timeout np. 60 sekund
+        super().__init__(timeout=None)  # Można też podać timeout np. 60 sekund
         self.battles = battles
         self.selected_battle = None
 

@@ -20,6 +20,7 @@ class General(IkaBot):
         self.occupy = {}
         self.open_battle = {}
         self.station = {}
+        self.active_battles: List[ActiveBattle] = []
 
     @ensure_action_request
     def find_embassy(self) -> bool:
@@ -125,10 +126,11 @@ class General(IkaBot):
         if self._send_request(data, get_html=True):
             return get_attacks(self.html[1])
 
-    def analyse_Ally_attacks(self) -> List[ActiveBattle]:
+    def analyse_Ally_attacks(self):
         attacks = self.get_attacks(self.get_ally_movements())
         if not attacks:
-            return []
+            self.active_battles = []
+            return
         places = {}
         whoes = {}
         for attack in attacks.open_battle:
@@ -150,4 +152,4 @@ class General(IkaBot):
         for placeid in places:
             places[placeid] = sorted(places[placeid], key=lambda x: x.when)
 
-        return [ActiveBattle(whoes[cityId], places[cityId]) for cityId in places]
+        self.active_battles = [ActiveBattle(whoes[cityId], places[cityId]) for cityId in places]
