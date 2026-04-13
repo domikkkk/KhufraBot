@@ -8,11 +8,11 @@ import asyncio
 from Ikariam import rgBot, ExpiredSession, Map
 import random
 import json
-from typing import Dict, Tuple
+from typing import Dict, Tuple, List
 from decorators import restrict_to_guilds
 import uuid
 import re
-from views import PlayersView
+from views import PlayersView, MAX_VIEWS
 
 
 intents = discord.Intents().default()
@@ -25,6 +25,9 @@ intents.reactions = True
 # logging.basicConfig(filename="Khufra.log", level=logging.DEBUG, format='%(levelname)s - %(asctime)s - %(message)s')
 Khufra = commands.Bot(command_prefix='?', intents=intents)
 get_color = lambda: random.randint(0, 0xffffff)%(0xffffff+1)
+
+active_views: Dict[int, List[Tuple[discord.ui.View, discord.Message]]] = {}
+guild_locks: Dict[int, asyncio.Lock] = {}
 
 with open("config.json", 'r') as f:
     guilds: Dict[int, Dict] = {int(id): item for id, item in json.load(f).items()}
@@ -45,6 +48,25 @@ async def error(interaction: discord.Interaction, e: Exception):
     function = interaction.command.name
     await me.send(f'Osoba {person} na kanale {canal} miała problem z funkcją \
 {function} o godzinie {datetime.now()}:\n{e}')
+
+
+async def register_view(guild_id: int, view: discord.ui.View, msg):
+    if guild_id not in guild_locks:
+        guild_locks[guild_id] = asyncio.Lock()
+    async with guild_locks[guild_id]:
+        active_views.setdefault(guild_id, []).append((view, msg))
+
+        while len(active_views[guild_id]) > MAX_VIEWS:
+            old_view, old_msg = active_views[guild_id].pop(0)
+
+            old_view.stop()
+
+            try:
+                channel = old_msg.channel
+                real_msg = await channel.fetch_message(old_msg.id)
+                await real_msg.edit(view=None)
+            except (discord.NotFound, discord.Forbidden):
+                pass
 
 
 def create_maps() -> Dict[int, Dict]:
@@ -351,7 +373,8 @@ async def ally(interaction: discord.Interaction, tag: str):
     try:
         players = maps[interaction.guild_id].get_players_for_ally(tag=tag)
         pages = PlayersView(interaction, players, tag)
-        await pages.send()
+        msg = await pages.send()
+        await register_view(interaction.guild_id, pages, msg)
     except Exception as e:
         await error(interaction, e)
 

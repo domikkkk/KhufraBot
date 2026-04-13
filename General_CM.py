@@ -51,7 +51,9 @@ async def register_view(guild_id: int, view: AllyAttacksView, msg):
             old_view.stop()
 
             try:
-                await old_msg.edit(view=None)
+                channel = old_msg.channel
+                real_msg = await channel.fetch_message(old_msg.id)
+                await real_msg.edit(view=None)
             except (discord.NotFound, discord.Forbidden):
                 pass
 
