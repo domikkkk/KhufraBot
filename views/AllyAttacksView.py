@@ -2,21 +2,26 @@ import discord
 from discord.ui import View, Select, Button
 from typing import List
 from Ikariam.dataStructure import ActiveBattle
+from Ikariam.Islands import Map
 from datetime import datetime
 import random
 
 
 class MultiSelect(Select):
-    def __init__(self, view, battles: List[ActiveBattle]):
+    def __init__(self, view: discord.ui.View, battles: List[ActiveBattle], map: Map):
         self.view_ref = view
         self.battles = battles
-        options = [
-            discord.SelectOption(
-                label=f"{b.where.name} {b.where.f}",
-                value=str(i)
+        self.map = map
+        options = []
+        for i, b in enumerate(battles):
+            pos = map.cities.get(b.where.cityid)
+            cord = f' [{pos.x}:{pos.y}]' if pos else ''
+            options.append(
+                discord.SelectOption(
+                    label=f"{b.where.name} {b.where.f}{cord}",
+                    value=str(i)
+                )
             )
-            for i, b in enumerate(battles)
-        ]
 
         super().__init__(
             placeholder="Wybierz jedną opcję",
@@ -31,8 +36,13 @@ class MultiSelect(Select):
 
         self.view_ref.selected_battle = battle
 
+        title = f"Miasto: {battle.where.f[1:-2]}"
+        pos = self.map.cities.get(battle.where.cityid)
+        if pos:
+            title += f" [{pos.x}:{pos.y}]"
+
         embed = discord.Embed(
-            title=f"Miasto: {battle.where.f[1:-2]}",
+            title=title,
             description=f"Gracz: {battle.where.name}",
             color=(lambda: random.randint(0, 0xffffff)%(0xffffff+1))()
         )
@@ -52,9 +62,10 @@ class MultiSelect(Select):
 
 
 class AllyAttacksView(View):
-    def __init__(self, battles: List[ActiveBattle]):
+    def __init__(self, battles: List[ActiveBattle], map: Map):
         super().__init__(timeout=None)  # Można też podać timeout np. 60 sekund
-        self.battles = battles
+        # self.battles = battles
+        # self.map = map
         self.selected_battle = None
 
         self.embed = discord.Embed(
@@ -63,4 +74,4 @@ class AllyAttacksView(View):
             color=0x2ecc71
         )
 
-        self.add_item(MultiSelect(self, battles))
+        self.add_item(MultiSelect(self, battles, map))

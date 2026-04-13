@@ -3,7 +3,7 @@ from discord.ext import commands
 from discord import app_commands
 import discord
 import random
-from Ikariam import General, ExpiredSession
+from Ikariam import General, ExpiredSession, Map
 import asyncio
 from typing import Dict, Tuple, List
 import json
@@ -75,13 +75,38 @@ async def error(interaction: discord.Interaction, e: Exception):
     {function} o godzinie {datetime.now()}:\n{e}')
 
 
+def create_maps() -> Dict[int, Dict]:
+    maps: Dict[int, Map] = {}
+    for id in guilds:
+        maps[id] = Map(f"Ika_Map/{guilds[id]['id']}.json")
+    return maps
+
+
+maps: Dict[int, Map] = create_maps()
+
+
 @General_Bot.event
 async def on_ready():
     synced = await General_Bot.tree.sync()
     print(synced)
     global generals
+    global maps
     generals = {id: General(guilds[id]["general"]["gf_token"], guilds[id]["general"]["nick"]) for id in guilds if guilds[id]["name"] == "Leto"}
+    for id in generals:
+        maps[id].scan_all_cities()
     General_Bot.loop.create_task(check_general())
+
+
+@General_Bot.tree.command()
+@decorators.restrict_to_guilds(guilds)
+async def update_cities(interaction: discord.Interaction):
+    global maps
+    await interaction.response.defer()
+    try:
+        maps[interaction.guild_id].scan_all_cities()
+        await interaction.followup.send("Zaktualizowano miasta")
+    except Exception as e:
+        await error(interaction, e)
 
 
 @General_Bot.tree.command(description="Wypisuje stan wojsk w sojuszu")
@@ -133,6 +158,7 @@ async def get_stationed_units(interaction: discord.Interaction):
 @decorators.restrict_to_guilds(guilds)
 async def get_ally_attacks(interaction: discord.Interaction):
     global generals
+    global maps
     await interaction.response.defer(thinking=True)
     try:
         battles = generals[interaction.guild_id].active_battles
@@ -142,7 +168,7 @@ async def get_ally_attacks(interaction: discord.Interaction):
             )
             return
 
-        view = AllyAttacksView(battles)
+        view = AllyAttacksView(battles, maps[interaction.guild_id])
 
         msg = await interaction.followup.send(
             "Bitwy",
@@ -195,6 +221,8 @@ async def disable(interaction: discord.Interaction, duration: app_commands.Choic
 async def check_general():
     await General_Bot.wait_until_ready()
     global generals
+    global maps
+    pos = lambda coord: f"[{coord.x}:{coord.y}] "
     loop = asyncio.get_running_loop()
     channels = {id: General_Bot.get_channel(guilds[id]["general"]["general_warnings"]) for id in guilds if guilds[id]["name"] == "Leto"}
     while not General_Bot.is_closed():
@@ -207,7 +235,11 @@ async def check_general():
                     whom = attack.whom.name
                     if attack.who.name in "Barbarzyńcy" or attack.units < 100 or whom in whom_timeout:
                         continue
-                    await channels[id].send(f"<t:{attack.when}:R> {attack.action} - {attack.who.name} {attack.who.f} => {whom} {attack.whom.f} - units: {attack.units}")
+                    coord_from = maps[id].cities.get(attack.who.cityid)
+                    coord_to = maps[id].cities.get(attack.whom.cityid)
+                    coord_from = pos(coord_from) if coord_from else ''
+                    coord_to = pos(coord_to) if coord_to else ''
+                    await channels[id].send(f"<t:{attack.when}:R> {attack.action} - {attack.who.name} {attack.who.f} {coord_from}=> {whom} {attack.whom.f} {coord_to}- units: {attack.units}")
             except ExpiredSession:
                 await channels[id].send(f"<@{ME}> potrzebna nowa sesja.")
                 exit(0)

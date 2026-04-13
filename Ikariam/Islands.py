@@ -34,6 +34,7 @@ class Map:
         self.filename = file
         self.players: Dict[str|List[Coords]] = {}
         self.map: Dict[Coords|Island] = {}
+        self.cities: Dict[int, Coords] = {}
         self.different_letters = {
             'с': 'c',
             'і': 'i'
@@ -73,6 +74,16 @@ class Map:
                     cities.append(city)
                 island.cities = cities
                 self.map[pos] = island
+
+    def scan_all_cities(self):
+        map = read_file(self.filename)
+        if not map:
+            return
+        for x in map:
+            for y in map[x]:
+                pos = Coords(int(x), int(y))
+                for city_data in map[x][y]["cities"]:
+                    self.cities[city_data["id"]] = pos
 
     def get_coords(self, nick) -> List[Tuple[str|List[Coords]]]:
         respond = []
