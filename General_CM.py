@@ -11,10 +11,7 @@ import decorators
 from datetime import datetime
 from dataclasses import asdict
 import time
-from views import AttackPages, AllyAttacksView
-
-
-MAX_VIEWS = 2
+from views import AttackPages, AllyAttacksView, MAX_VIEWS
 
 
 
@@ -150,7 +147,7 @@ async def get_ally_attacks(interaction: discord.Interaction):
             view=view
         )
 
-        await register_view(view, msg)
+        await register_view(interaction.guild_id, view, msg)
     except Exception as e:
         await error(interaction, e)
 
