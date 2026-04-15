@@ -13,6 +13,8 @@ from decorators import restrict_to_guilds
 import uuid
 import re
 from views import PlayersView, MAX_VIEWS
+from database.db import db
+from database.logger import insert_log, insert_static_log
 
 
 intents = discord.Intents().default()
@@ -34,7 +36,6 @@ with open("config.json", 'r') as f:
 
 
 async def error(interaction: discord.Interaction, e: Exception):
-    me = interaction.client.get_user(ME)
     message = f'Coś poszło nie tak ... {e}'
     if interaction.response.is_done():
         await interaction.followup.send(message, ephemeral=True)
@@ -46,8 +47,9 @@ async def error(interaction: discord.Interaction, e: Exception):
     except Exception:
         canal = interaction.channel_id
     function = interaction.command.name
-    await me.send(f'Osoba {person} na kanale {canal} miała problem z funkcją \
-{function} o godzinie {datetime.now()}:\n{e}')
+    message = f'Osoba {person} na kanale {canal} miała problem z funkcją {function}'
+
+    insert_log(db, interaction, Khufra, status="ERROR", message=message)
 
 
 async def register_view(guild_id: int, view: discord.ui.View, msg):
@@ -119,6 +121,9 @@ async def remindme(interaction: discord.Interaction, what: str, h:int = 0, m:int
     if user_id not in tasks:
         tasks[user_id] = {}
     tasks[user_id][reminder_id] = task, what, stamper
+
+    insert_log(db, interaction, Khufra, params={"what": what, "h": h, "m": m, "s": s, "reminder_id": reminder_id})
+
     await interaction.response.send_message(f"Chyba załapałem, więc Ci przypomne {what} <t:{stamper}:R>", ephemeral=True)
 
 
@@ -152,6 +157,9 @@ async def remindme_remove(interaction: discord.Interaction, uuid: str):
         del user_tasks[uuid]
         if not user_tasks:
             del tasks[user_id]
+        
+        insert_log(db, interaction, Khufra, params={"what": what, "reminder_id": uuid})
+        
         await interaction.response.send_message(f"Usunięto przypomnienie {what}", ephemeral=True)
     else:
         await interaction.response.send_message("Zadanie się skończyło i nie zostało jeszcze usunięte", ephemeral=True)
@@ -179,6 +187,9 @@ async def update_rg(interaction: discord.Interaction, date: str=None):
         date = filtr_date(date)
         await interaction.followup.send("Aktualizuje skarbonki, chwile to potrwa.{}".format(f" Od {date}" if date else ''))
         await analyze_history(channel, interaction.guild_id, date)
+
+        insert_log(db, interaction, Khufra, params={"date": date})
+
         await interaction.followup.send("Ukończono")
     except ValueError:
         await interaction.followup.send("Data musi być w formacie YYYY-MM")
@@ -192,6 +203,9 @@ async def save(interaction: discord.Interaction):
     global rg_bots
     try:
         rg_bots[interaction.guild_id].save_as(interaction.guild_id)
+
+        insert_log(db, interaction, Khufra)
+
         await interaction.response.send_message("Zapisano")
     except Exception as e:
         await error(interaction, e)
@@ -204,6 +218,9 @@ async def update_players(interaction: discord.Interaction):
     await interaction.response.defer()
     try:
         maps[interaction.guild_id].scan_map()
+
+        insert_log(db, interaction, Khufra)
+
         await interaction.followup.send("Zaktualizowano graczy z pliku")
     except Exception as e:
         await error(interaction, e)
@@ -218,6 +235,9 @@ async def rg_list(interaction: discord.Interaction):
         response = "# Ranking rg sojuszy"
         for ally in ranking:
             response += f'\n- {ally}\t{ranking[ally]:,}'
+        
+        insert_log(db, interaction, Khufra, message=response)
+
         await interaction.followup.send(response)
     except Exception as e:
         await error(interaction, e)
@@ -236,6 +256,9 @@ async def owner(interaction: discord.Interaction, name: str):
         response = ""
         for rg_keeper, score in rg_keepers:
             response += f"{rg_keeper} - {rg_bots[interaction.guild_id].rg_keepers[rg_keeper].whose or 'brak właściciela'} rg: {rg_bots[interaction.guild_id].rg_keepers[rg_keeper].rg}\t{round(score, 2)}\n"
+    
+        insert_log(db, interaction, Khufra, params={"name": name}, message=response)
+
         await interaction.followup.send(response)
     except Exception as e:
         await error(interaction, e)
@@ -310,6 +333,7 @@ async def assign(interaction: discord.Interaction, rg_keeper: str, owner: str):
         if bugs is not None:
             await interaction.followup.send(f"Nie znaleziono takiej skarbonki {bugs[0]}")
         else:
+            insert_log(db, interaction, Khufra, params={"rg_keeper": rg_keeper, "owner": owner})
             await interaction.followup.send(f"Pomyślnie przypisano {res[0]} do {res[1]}")
     except Exception as e:
         await error(interaction, e)
@@ -329,6 +353,9 @@ async def player(interaction: discord.Interaction, nick: str):
             res = ''
             for player, coords, _ in players:
                 res += f'{player}: {coords}\n'
+        
+        insert_log(db, interaction, Khufra, params={"nick": nick}, message=res)
+
         await interaction.followup.send(res)
     except Exception as e:
         await error(interaction, e)
@@ -354,11 +381,17 @@ async def island(interaction: discord.Interaction, x: int, y: int, ally: str='')
         )
         for i, city in enumerate(cities):
             name = f"{i+1}: {city.name}"
-            ally = city.AllyTag
+            aly = city.AllyTag
             description = f"{city.ownerName}"
-            if ally:
-                description += f" [{ally}]"
+            if aly:
+                description += f" [{aly}]"
             embed.add_field(name=name, value=description, inline=True)
+        params = {"x": x, "y": y}
+        if ally:
+            params["ally"] = ally
+
+        insert_log(db, interaction, Khufra, params=params)
+
         await interaction.followup.send(embed=embed)
     except Exception as e:
         await error(interaction, e)
@@ -374,6 +407,7 @@ async def ally(interaction: discord.Interaction, tag: str):
         players = maps[interaction.guild_id].get_players_for_ally(tag=tag)
         pages = PlayersView(interaction, players, tag)
         msg = await pages.send()
+        insert_log(db, interaction, Khufra, params={"tag": tag})
         await register_view(interaction.guild_id, pages, msg)
     except Exception as e:
         await error(interaction, e)
@@ -391,11 +425,36 @@ async def check_generals():
                 res = await loop.run_in_executor(None, rg_bots[id].analize_rg, 50 * i[id])
                 for every_palm in res:
                     if every_palm[1] == -1:
-                        await channels[id].send(f"{every_palm[0]} poszedł pod :palm_tree:")
+                        mes = f"{every_palm[0]} poszedł pod :palm_tree:"
+
+                        insert_static_log(db,
+                                          Khufra,
+                                          "check_generals",
+                                          id,
+                                          channels[id].guild.name,
+                                          channels[id].id,
+                                          channels[id].name,
+                                          params={"i": i[id]},
+                                          message=mes
+                                        )
+
+                        await channels[id].send(mes)
                     else:
                         mes = f"{every_palm[0]} zszedł z urlopu. Rg: {every_palm[1]}."
                         if every_palm[2]:
                             mes += f" Czyje: {every_palm[2]}"
+                        
+                        insert_static_log(db,
+                                          Khufra,
+                                          "check_generals",
+                                          id,
+                                          channels[id].guild.name,
+                                          channels[id].id,
+                                          channels[id].name,
+                                          params={"i": i[id]},
+                                          message=mes
+                                        )
+
                         await channels[id].send(mes)
                 i[id] += 1
                 i[id] = i[id] % (guilds[id]["rg_bot"]["top"] // 50)

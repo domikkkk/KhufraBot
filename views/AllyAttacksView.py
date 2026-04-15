@@ -50,7 +50,7 @@ class MultiSelect(Select):
             action = '⚔️ ' if 'open battle' in attack.action.lower() else ':watch:  '
             embed.add_field(
                 name=action + attack.action,
-                value=f"{datetime.fromtimestamp(attack.when)} | {attack.who.name}\t{attack.units}",
+                value=f"{datetime.fromtimestamp(attack.when)} | {attack.who.name}  {attack.units}",
                 inline=False
             )
 
