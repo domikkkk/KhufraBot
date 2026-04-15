@@ -19,7 +19,7 @@ class DB:
     def insert_log(self, payload):
         with self.pool.acquire() as conn:
             with conn.cursor() as cur:
-                cur.callproc("logger.log_dc", json.dumps(payload))
+                cur.callproc("logger.log_dc", [json.dumps(payload)])
 
 
 def insert_log(
