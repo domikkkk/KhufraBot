@@ -49,7 +49,7 @@ async def error(interaction: discord.Interaction, e: Exception):
     function = interaction.command.name
     message = f'Osoba {person} na kanale {canal} miała problem z funkcją {function}'
 
-    insert_log(db, interaction, Khufra, status="ERROR", message=message)
+    insert_log(db, interaction, Khufra.user.name, status="ERROR", message=message)
 
 
 async def register_view(guild_id: int, view: discord.ui.View, msg):
@@ -122,7 +122,7 @@ async def remindme(interaction: discord.Interaction, what: str, h:int = 0, m:int
         tasks[user_id] = {}
     tasks[user_id][reminder_id] = task, what, stamper
 
-    insert_log(db, interaction, Khufra, params={"what": what, "h": h, "m": m, "s": s, "reminder_id": reminder_id})
+    insert_log(db, interaction, Khufra.user.name, params={"what": what, "h": h, "m": m, "s": s, "reminder_id": reminder_id})
 
     await interaction.response.send_message(f"Chyba załapałem, więc Ci przypomne {what} <t:{stamper}:R>", ephemeral=True)
 
@@ -158,7 +158,7 @@ async def remindme_remove(interaction: discord.Interaction, uuid: str):
         if not user_tasks:
             del tasks[user_id]
         
-        insert_log(db, interaction, Khufra, params={"what": what, "reminder_id": uuid})
+        insert_log(db, interaction, Khufra.user.name, params={"what": what, "reminder_id": uuid})
         
         await interaction.response.send_message(f"Usunięto przypomnienie {what}", ephemeral=True)
     else:
@@ -188,7 +188,7 @@ async def update_rg(interaction: discord.Interaction, date: str=None):
         await interaction.followup.send("Aktualizuje skarbonki, chwile to potrwa.{}".format(f" Od {date}" if date else ''))
         await analyze_history(channel, interaction.guild_id, date)
 
-        insert_log(db, interaction, Khufra, params={"date": date})
+        insert_log(db, interaction, Khufra.user.name, params={"date": date})
 
         await interaction.followup.send("Ukończono")
     except ValueError:
@@ -204,7 +204,7 @@ async def save(interaction: discord.Interaction):
     try:
         rg_bots[interaction.guild_id].save_as(interaction.guild_id)
 
-        insert_log(db, interaction, Khufra)
+        insert_log(db, interaction, Khufra.user.name)
 
         await interaction.response.send_message("Zapisano")
     except Exception as e:
@@ -219,7 +219,7 @@ async def update_players(interaction: discord.Interaction):
     try:
         maps[interaction.guild_id].scan_map()
 
-        insert_log(db, interaction, Khufra)
+        insert_log(db, interaction, Khufra.user.name)
 
         await interaction.followup.send("Zaktualizowano graczy z pliku")
     except Exception as e:
@@ -236,7 +236,7 @@ async def rg_list(interaction: discord.Interaction):
         for ally in ranking:
             response += f'\n- {ally}\t{ranking[ally]:,}'
         
-        insert_log(db, interaction, Khufra, message=response)
+        insert_log(db, interaction, Khufra.user.name, message=response)
 
         await interaction.followup.send(response)
     except Exception as e:
@@ -257,7 +257,7 @@ async def owner(interaction: discord.Interaction, name: str):
         for rg_keeper, score in rg_keepers:
             response += f"{rg_keeper} - {rg_bots[interaction.guild_id].rg_keepers[rg_keeper].whose or 'brak właściciela'} rg: {rg_bots[interaction.guild_id].rg_keepers[rg_keeper].rg}\t{round(score, 2)}\n"
     
-        insert_log(db, interaction, Khufra, params={"name": name}, message=response)
+        insert_log(db, interaction, Khufra.user.name, params={"name": name}, message=response)
 
         await interaction.followup.send(response)
     except Exception as e:
@@ -333,7 +333,7 @@ async def assign(interaction: discord.Interaction, rg_keeper: str, owner: str):
         if bugs is not None:
             await interaction.followup.send(f"Nie znaleziono takiej skarbonki {bugs[0]}")
         else:
-            insert_log(db, interaction, Khufra, params={"rg_keeper": rg_keeper, "owner": owner})
+            insert_log(db, interaction, Khufra.user.name, params={"rg_keeper": rg_keeper, "owner": owner})
             await interaction.followup.send(f"Pomyślnie przypisano {res[0]} do {res[1]}")
     except Exception as e:
         await error(interaction, e)
@@ -354,7 +354,7 @@ async def player(interaction: discord.Interaction, nick: str):
             for player, coords, _ in players:
                 res += f'{player}: {coords}\n'
         
-        insert_log(db, interaction, Khufra, params={"nick": nick}, message=res)
+        insert_log(db, interaction, Khufra.user.name, params={"nick": nick}, message=res)
 
         await interaction.followup.send(res)
     except Exception as e:
@@ -390,7 +390,7 @@ async def island(interaction: discord.Interaction, x: int, y: int, ally: str='')
         if ally:
             params["ally"] = ally
 
-        insert_log(db, interaction, Khufra, params=params)
+        insert_log(db, interaction, Khufra.user.name, params=params)
 
         await interaction.followup.send(embed=embed)
     except Exception as e:
@@ -407,7 +407,7 @@ async def ally(interaction: discord.Interaction, tag: str):
         players = maps[interaction.guild_id].get_players_for_ally(tag=tag)
         pages = PlayersView(interaction, players, tag)
         msg = await pages.send()
-        insert_log(db, interaction, Khufra, params={"tag": tag})
+        insert_log(db, interaction, Khufra.user.name, params={"tag": tag})
         await register_view(interaction.guild_id, pages, msg)
     except Exception as e:
         await error(interaction, e)
@@ -428,7 +428,7 @@ async def check_generals():
                         mes = f"{every_palm[0]} poszedł pod :palm_tree:"
 
                         insert_static_log(db,
-                                          Khufra,
+                                          Khufra.user.name,
                                           "check_generals",
                                           id,
                                           channels[id].guild.name,
@@ -445,7 +445,7 @@ async def check_generals():
                             mes += f" Czyje: {every_palm[2]}"
                         
                         insert_static_log(db,
-                                          Khufra,
+                                          Khufra.user.name,
                                           "check_generals",
                                           id,
                                           channels[id].guild.name,

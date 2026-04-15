@@ -1,7 +1,6 @@
 import oracledb
 import json
 import discord
-from discord.ext import commands
 
 
 class DB:
@@ -26,7 +25,7 @@ class DB:
 def insert_log(
         db: DB,
         interaction: discord.Interaction,
-        bot: commands.Bot,
+        bot: str,
         params: dict={},
         status: str= None,
         action: str= None,
@@ -64,7 +63,7 @@ def insert_log(
 
 def insert_static_log(
         db: DB,
-        bot: commands.Bot,
+        bot: str,
         function: str,
         guild_id: int,
         guild_name: str,
