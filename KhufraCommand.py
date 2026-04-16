@@ -183,7 +183,7 @@ async def update_rg(interaction: discord.Interaction, date: str=None):
 
     global rg_bots
     try:
-        channel = interaction.guild.get_channel(guilds[interaction.guild_id]["rg_channel"])
+        channel = interaction.guild.get_channel(guilds[interaction.guild_id]["rg_bot"]["rg_channel"])
         date = filtr_date(date)
         await interaction.followup.send("Aktualizuje skarbonki, chwile to potrwa.{}".format(f" Od {date}" if date else ''))
         await analyze_history(channel, interaction.guild_id, date)
