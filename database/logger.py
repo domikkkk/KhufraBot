@@ -5,10 +5,16 @@ import discord
 
 class DB:
     def __init__(self, user, password, dsn):
+        self.user = user
+        self.password = password
+        self.dsn = dsn
+        self._create_pool()
+    
+    def _create_pool(self):
         self.pool = oracledb.SessionPool(
-            user=user,
-            password=password,
-            dsn=dsn,
+            user=self.user,
+            password=self.password,
+            dsn=self.dsn,
             min=1,
             max=5,
             increment=1,
@@ -16,10 +22,28 @@ class DB:
             getmode=oracledb.SPOOL_ATTRVAL_WAIT
         )
 
-    def insert_log(self, payload):
-        with self.pool.acquire() as conn:
-            with conn.cursor() as cur:
-                cur.callproc("logger.log_dc", [json.dumps(payload)])
+    def _execute_with_retry(self, func, *args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+
+        except oracledb.DatabaseError:
+            try:
+                self.pool.close()
+            except:
+                pass
+
+            self._create_pool()
+
+            return func(*args, **kwargs)
+
+
+    def insert_log(self, payload: dict):
+        def _run():
+            with self.pool.acquire() as conn:
+                with conn.cursor() as cur:
+                    cur.callproc("logger.log_dc", [json.dumps(payload)])
+
+        return self._execute_with_retry(_run)
 
 
 def insert_log(
