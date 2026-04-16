@@ -12,6 +12,8 @@ from datetime import datetime
 from dataclasses import asdict
 import time
 from views import AttackPages, AllyAttacksView, MAX_VIEWS
+from database.db import db
+from database.logger import insert_log, insert_static_log
 
 
 
@@ -71,8 +73,9 @@ async def error(interaction: discord.Interaction, e: Exception):
     except Exception:
         canal = interaction.channel_id
     function = interaction.command.name
-    await me.send(f'Osoba {person} na kanale {canal} miała problem z funkcją\
-    {function} o godzinie {datetime.now()}:\n{e}')
+    message = f'Osoba {person} na kanale {canal} miała problem z funkcją {function}'
+
+    insert_log(db, interaction, General_Bot.user.name, status="ERROR", message=message)
 
 
 def create_maps() -> Dict[int, Dict]:
@@ -104,6 +107,9 @@ async def update_cities(interaction: discord.Interaction):
     await interaction.response.defer()
     try:
         maps[interaction.guild_id].scan_all_cities()
+
+        insert_log(db, interaction, General_Bot.user.name)
+
         await interaction.followup.send("Zaktualizowano miasta")
     except Exception as e:
         await error(interaction, e)
@@ -134,6 +140,9 @@ async def get_units(interaction: discord.Interaction, what: app_commands.Choice[
                 player_units = asdict(units[player])
                 to_see += unit_name+': ' + str(player_units[unit_name]) + ", " if player_units[unit_name] != 0 else ""
             embed.add_field(name=player, value=f"{to_see[:-2]}", inline=False)
+
+        insert_log(db, interaction, General_Bot.user.name, params={"what": what.name})
+
         await interaction.followup.send(embed=embed)
     except ExpiredSession:
         await interaction.followup.send(f"<@{ME}> potrzebna nowa sesja.")
@@ -150,6 +159,9 @@ async def get_stationed_units(interaction: discord.Interaction):
     await interaction.response.defer()
     units = generals[interaction.guild_id].get_stationed_units()
     pages = AttackPages(interaction, units)
+
+    insert_log(db, interaction, General_Bot.user.name)
+
     await pages.send()
 
 
@@ -174,6 +186,8 @@ async def get_ally_attacks(interaction: discord.Interaction):
             "Bitwy",
             view=view
         )
+
+        insert_log(db, interaction, General_Bot.user.name)
 
         await register_view(interaction.guild_id, view, msg)
     except Exception as e:
@@ -215,6 +229,9 @@ async def disable(interaction: discord.Interaction, duration: app_commands.Choic
     tasks[user_id] = task, stamper
     whom_timeout.append(player)
     date = datetime.fromtimestamp(stamper)
+
+    insert_log(db, interaction, General_Bot.user.name, params={"duration": duration.value})
+
     await interaction.response.send_message(f"Jesteś zbanowany do {date}", ephemeral=True)
 
 
@@ -239,7 +256,17 @@ async def check_general():
                     coord_to = maps[id].cities.get(attack.whom.cityid)
                     coord_from = pos(coord_from) if coord_from else ''
                     coord_to = pos(coord_to) if coord_to else ''
-                    await channels[id].send(f"<t:{attack.when}:R> {attack.action} - {attack.who.name} {attack.who.f} {coord_from}=> {whom} {attack.whom.f} {coord_to}- units: {attack.units}")
+                    mes = f"<t:{attack.when}:R> {attack.action} - {attack.who.name} {attack.who.f} {coord_from}=> {whom} {attack.whom.f} {coord_to}- units: {attack.units}"
+                    insert_static_log(db,
+                                        General_Bot.user.name,
+                                        "check_general",
+                                        id,
+                                        channels[id].guild.name,
+                                        channels[id].id,
+                                        channels[id].name,
+                                        message=mes
+                                    )
+                    await channels[id].send()
             except ExpiredSession:
                 await channels[id].send(f"<@{ME}> potrzebna nowa sesja.")
                 exit(0)
