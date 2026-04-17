@@ -121,7 +121,7 @@ async def update_cities(interaction: discord.Interaction):
     app_commands.Choice(name="Ląd", value=True),
     app_commands.Choice(name="Flote", value=False),
 ])
-@decorators.check_role(["olek"])
+@decorators.check_role([])
 @decorators.restrict_to_guilds(guilds)
 async def get_units(interaction: discord.Interaction, what: app_commands.Choice[int]):
     global generals
