@@ -1,11 +1,11 @@
 CREATE TABLE ISLANDS (
-    ID              NUMBER PRIMARY KEY,
-    X               NUMBER,
-    Y               NUMBER,
-    NAME            VARCHAR2(50),
-    LUXURY_RESOURCE_ID     NUMBER,
-    LUXURY_RESOURCE        VARCHAR(10),
-    WONDER_ID       NUMBER,
-    WONDER          VARCHAR(20)
+    ID              NUMBER PRIMARY KEY NOT NULL,
+    X               NUMBER NOT NULL,
+    Y               NUMBER NOT NULL,
+    NAME            VARCHAR2(50) NOT NULL,
+    LUXURY_RESOURCE_ID     NUMBER NOT NULL,
+    LUXURY_RESOURCE        VARCHAR(10) NOT NULL,
+    WONDER_ID       NUMBER NOT NULL,
+    WONDER          VARCHAR(20) NOT NULL
 );
 /

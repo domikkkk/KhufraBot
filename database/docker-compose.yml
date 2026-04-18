@@ -1,0 +1,22 @@
+services:
+  ikariam-db:
+    image: container-registry.oracle.com/database/free:latest
+    container_name: ikariam-db
+    ports:
+      - "1566:1521"
+      - "5566:5500"
+
+    volumes:
+      - oracle_data:/u01/app/oracle/oradata
+      - /home/dominik/Ikariam/Ika_Map:/opt/Ika_Map
+      - /home/dominik/Ikariam/db-init:/container-entrypoint-initdb.d
+
+    environment:
+      - ORACLE_PWD=ikariam
+      - TZ=Europe/Warsaw
+
+
+    restart: unless-stopped
+
+volumes:
+  oracle_data:

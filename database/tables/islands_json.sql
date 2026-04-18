@@ -1,0 +1,4 @@
+CREATE TABLE ISLANDS_JSON (
+    data CLOB CHECK (data IS JSON)
+);
+/

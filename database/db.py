@@ -1,4 +1,4 @@
-from database.logger import DB
+from database.database import DB
 from Common import DB_PASSWORD, DB_USERNAME, DB_HOST
 
 

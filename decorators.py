@@ -3,7 +3,7 @@ from functools import wraps
 from typing import Dict, List
 
 from database.db import db
-from database.logger import insert_log
+from database.database import insert_log
 
 
 def restrict_to_guilds(guilds_id: Dict):

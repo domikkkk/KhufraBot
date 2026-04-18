@@ -14,7 +14,7 @@ import uuid
 import re
 from views import PlayersView, MAX_VIEWS
 from database.db import db
-from database.logger import insert_log, insert_static_log
+from database.database import insert_log, insert_static_log
 
 
 intents = discord.Intents().default()
@@ -339,8 +339,20 @@ async def assign(interaction: discord.Interaction, rg_keeper: str, owner: str):
         await error(interaction, e)
 
 
-@Khufra.tree.command(description="Wypisuje znane kordy podane gracza")
-@app_commands.describe(nick="Gracz, którego kordy chcemy poznać")
+async def nick_autocomplete(interaction: discord.Interaction, current: str):
+    global maps
+    players = list(maps[interaction.guild_id].players.keys())
+
+    return [
+        app_commands.Choice(name=p, value=p)
+        for p in players
+        if current.lower() in p.lower()
+    ][:25]
+
+
+@Khufra.tree.command(description="Wypisuje znane kordy i nazwy miast dla gracza")
+@app_commands.describe(nick="Gracz, którego miasta chcemy poznać")
+@app_commands.autocomplete(nick=nick_autocomplete)
 @restrict_to_guilds(guilds)
 async def player(interaction: discord.Interaction, nick: str):
     global maps

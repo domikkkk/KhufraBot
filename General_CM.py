@@ -13,7 +13,7 @@ from dataclasses import asdict
 import time
 from views import AttackPages, AllyAttacksView, MAX_VIEWS
 from database.db import db
-from database.logger import insert_log, insert_static_log
+from database.database import insert_log, insert_static_log
 
 
 
