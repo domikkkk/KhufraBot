@@ -95,8 +95,11 @@ async def on_ready():
     global generals
     global maps
     generals = {id: General(guilds[id]["general"]["gf_token"], guilds[id]["general"]["nick"]) for id in guilds if guilds[id]["name"] == "Leto"}
-    for id in generals:
-        maps[id].scan_all_cities()
+    try:
+        for id in generals:
+            maps[id].scan_all_cities()
+    except Exception:
+        pass
     General_Bot.loop.create_task(check_general())
 
 
