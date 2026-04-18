@@ -165,8 +165,22 @@ async def get_stationed_units(interaction: discord.Interaction):
     await pages.send()
 
 
+async def nick_autocomplete(interaction: discord.Interaction, current: str):
+    global generals
+    battles = generals[interaction.guild_id].active_battles
+
+    players = list(set([player.who.name for battle in battles for player in battle.actions]))
+
+    return [
+        app_commands.Choice(name=p, value=p)
+        for p in players
+        if current.lower() in p.lower()
+    ][:25]
+
+
 @General_Bot.tree.command()
 @app_commands.describe(nick="Gracz dla, którego chcesz zobaczyć walki")
+@app_commands.autocomplete(nick=nick_autocomplete)
 @decorators.check_role([])
 @decorators.restrict_to_guilds(guilds)
 async def get_ally_attacks(interaction: discord.Interaction, nick: str=None):
@@ -176,7 +190,7 @@ async def get_ally_attacks(interaction: discord.Interaction, nick: str=None):
     try:
         battles = generals[interaction.guild_id].active_battles
         if nick:
-            battles = [battle for battle in battles if any(player.who.name == nick and 'cancelled' not in player.action for player in battle.actions)]
+            battles = [battle for battle in battles if any(player.who.name == nick for player in battle.actions)]
 
         for_who = f' dla {nick}' if nick else ''
         if not battles:
