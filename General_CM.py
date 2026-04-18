@@ -178,9 +178,10 @@ async def get_ally_attacks(interaction: discord.Interaction, nick: str=None):
         if nick:
             battles = [battle for battle in battles if any(player.who.name == nick and 'cancelled' not in player.action for player in battle.actions)]
 
+        for_who = f' dla {nick}' if nick else ''
         if not battles:
             await interaction.followup.send(
-                "Brak aktywnych bitew."
+                "Brak aktywnych bitew"+for_who
             )
             return
 
