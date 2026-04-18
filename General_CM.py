@@ -288,7 +288,7 @@ async def check_general():
                                         channels[id].name,
                                         message=mes
                                     )
-                    await channels[id].send()
+                    await channels[id].send(mes)
             except ExpiredSession:
                 await channels[id].send(f"<@{ME}> potrzebna nowa sesja.")
                 exit(0)
