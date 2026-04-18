@@ -3,6 +3,8 @@ from discord.ui import View
 from typing import List
 from Ikariam import Player
 import random
+from datetime import datetime
+
 
 def format_(p: Player) -> str:
     return (
@@ -27,7 +29,8 @@ class PlayersView(View):
     def get_embed(self):
         embed = discord.Embed(
             title=f"Gracze sojuszu [{self.tag}] — strona {self.page+1}/{len(self.pages)}",
-            color= (lambda: random.randint(0, 0xffffff)%(0xffffff+1))()
+            color= (lambda: random.randint(0, 0xffffff)%(0xffffff+1))(),
+            timestamp=datetime.now()
         )
         for a in self.pages[self.page]:
             embed.add_field(

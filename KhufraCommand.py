@@ -5,7 +5,7 @@ from Common import ME
 import time
 from datetime import datetime, timedelta
 import asyncio
-from Ikariam import rgBot, ExpiredSession, Map
+from Ikariam import rgBot, ExpiredSession, Map, Coords, Cityd
 import random
 import json
 from typing import Dict, Tuple, List
@@ -346,17 +346,35 @@ async def player(interaction: discord.Interaction, nick: str):
     global maps
     await interaction.response.defer()
     try:
-        players = maps[interaction.guild_id].get_coords(nick)
-        if len(players) == 0:
+        player = maps[interaction.guild_id].get_all_cities(nick)
+        if not player:
             res = f'Nie znaleziono żadnego podobnego gracza o podanym nicku: {nick}'
+            insert_log(db, interaction, Khufra.user.name, params={"nick": nick}, message=res)
+            await interaction.followup.send(res)
         else:
-            res = ''
-            for player, coords, _ in players:
-                res += f'{player}: {coords}\n'
-        
-        insert_log(db, interaction, Khufra.user.name, params={"nick": nick}, message=res)
+            title = f"Info o graczu: {player[0]}"
+            if player[1].allyId != 0:
+                title += f" [{player[1].allyTag}]"
+            embed = discord.Embed(
+                title=title,
+                color=get_color(),
+                timestamp=datetime.now()
+            )
+            cities: Dict[Coords, List[Cityd]] = {}
+            for city in player[1].cities:
+                if not city.pos in cities:
+                    cities[city.pos] = []
+                cities[city.pos].append(city)
+            
+            for pos in cities:
+                value = ''
+                for city in cities[pos]:
+                    value += f"{city.name} ({city.level}), "
 
-        await interaction.followup.send(res)
+                embed.add_field(name=f"[{pos.x}:{pos.y}]", value=value[:-2], inline=False)
+
+            insert_log(db, interaction, Khufra.user.name, params={"nick": nick})
+            await interaction.followup.send(embed=embed)
     except Exception as e:
         await error(interaction, e)
 

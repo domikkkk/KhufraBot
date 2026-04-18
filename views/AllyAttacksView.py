@@ -44,7 +44,8 @@ class MultiSelect(Select):
         embed = discord.Embed(
             title=title,
             description=f"Gracz: {battle.where.name}",
-            color=(lambda: random.randint(0, 0xffffff)%(0xffffff+1))()
+            color=(lambda: random.randint(0, 0xffffff)%(0xffffff+1))(),
+            timestamp=datetime.now()
         )
         for attack in battle.actions:
             action = '⚔️ ' if 'open battle' in attack.action.lower() else ':watch:  '
@@ -63,15 +64,14 @@ class MultiSelect(Select):
 
 class AllyAttacksView(View):
     def __init__(self, battles: List[ActiveBattle], map: Map):
-        super().__init__(timeout=None)  # Można też podać timeout np. 60 sekund
-        # self.battles = battles
-        # self.map = map
+        super().__init__(timeout=None)
         self.selected_battle = None
 
         self.embed = discord.Embed(
             title="Wybierz bitwę",
             description="Brak wybranej bitwy",
-            color=0x2ecc71
+            color=0x2ecc71,
+            timestamp=datetime.now()
         )
 
         self.add_item(MultiSelect(self, battles, map))

@@ -85,15 +85,15 @@ class Map:
                 for city_data in map[x][y]["cities"]:
                     self.cities[city_data["id"]] = pos
 
-    def get_coords(self, nick) -> List[Tuple[str|List[Coords]]]:
+    def get_all_cities(self, nick) -> Tuple[str, Player, float]:
         respond = []
         nick = self.get_mapped(nick)
         for player in self.players:
             score = podciąg(player, nick) / max(len(player), len(nick))
             if score > 0.85:
-                respond.append((player, list(set(["{}:{}".format(city.pos.x, city.pos.y) for city in self.players[player].cities])), score))
+                respond.append((player, self.players[player], score))
         respond.sort(key=lambda x: x[2], reverse=True)
-        return respond
+        return respond[0] if len(respond) > 0 else None
 
     def get_cities_from_island(self, x, y, *, ally='') -> Optional[Island]:
         island: Island = copy.deepcopy(self.map.get(Coords(x, y), None))

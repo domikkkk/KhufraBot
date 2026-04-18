@@ -29,7 +29,8 @@ class AttackPages(View):
     def get_embed(self):
         embed = discord.Embed(
             title=f"Stacjonujące jednostki — strona {self.page+1}/{len(self.pages)}",
-            color= (lambda: random.randint(0, 0xffffff)%(0xffffff+1))()
+            color=(lambda: random.randint(0, 0xffffff)%(0xffffff+1))(),
+            timestamp=datetime.now()
         )
         for a in self.pages[self.page]:
             embed.add_field(

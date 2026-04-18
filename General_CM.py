@@ -152,7 +152,7 @@ async def get_units(interaction: discord.Interaction, what: app_commands.Choice[
 
 
 @General_Bot.tree.command()
-@decorators.check_role(["olek"])
+@decorators.check_role([])
 @decorators.restrict_to_guilds(guilds)
 async def get_stationed_units(interaction: discord.Interaction):
     global generals
@@ -166,14 +166,18 @@ async def get_stationed_units(interaction: discord.Interaction):
 
 
 @General_Bot.tree.command()
-@decorators.check_role(["olek"])
+@app_commands.describe(nick="Gracz dla, którego chcesz zobaczyć walki")
+@decorators.check_role([])
 @decorators.restrict_to_guilds(guilds)
-async def get_ally_attacks(interaction: discord.Interaction):
+async def get_ally_attacks(interaction: discord.Interaction, nick: str=None):
     global generals
     global maps
     await interaction.response.defer(thinking=True)
     try:
         battles = generals[interaction.guild_id].active_battles
+        if nick:
+            battles = [battle for battle in battles if any(player.who.name == nick and 'cancelled' not in player.action for player in battle.actions)]
+
         if not battles:
             await interaction.followup.send(
                 "Brak aktywnych bitew."
@@ -181,13 +185,16 @@ async def get_ally_attacks(interaction: discord.Interaction):
             return
 
         view = AllyAttacksView(battles, maps[interaction.guild_id])
-
+        
+        title = "Bitwy"
+        if nick:
+            title += f" gracza: {nick}"
         msg = await interaction.followup.send(
-            "Bitwy",
+            title,
             view=view
         )
 
-        insert_log(db, interaction, General_Bot.user.name)
+        insert_log(db, interaction, General_Bot.user.name, params={"nick": nick})
 
         await register_view(interaction.guild_id, view, msg)
     except Exception as e:
