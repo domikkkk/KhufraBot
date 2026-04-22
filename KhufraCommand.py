@@ -5,7 +5,7 @@ from Common import ME
 import time
 from datetime import datetime, timedelta
 import asyncio
-from Ikariam import rgBot, ExpiredSession, Map, Coords, Cityd
+from Ikariam import rgBot, ExpiredSession, Map, Coords, Cityd, Player
 import random
 import json
 from typing import Dict, Tuple, List
@@ -341,12 +341,12 @@ async def assign(interaction: discord.Interaction, rg_keeper: str, owner: str):
 
 async def nick_autocomplete(interaction: discord.Interaction, current: str):
     global maps
-    players = list(maps[interaction.guild_id].players.keys())
+    players: List[Player] = list(maps[interaction.guild_id].players.values())
 
     return [
-        app_commands.Choice(name=p, value=p)
+        app_commands.Choice(name=f'{p.name} [{p.allyTag}]' if p.allyId != 0 else p.name, value=p.name)
         for p in players
-        if current.lower() in p.lower()
+        if current.lower() in p.name.lower()
     ][:25]
 
 
