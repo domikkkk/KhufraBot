@@ -341,7 +341,11 @@ async def assign(interaction: discord.Interaction, rg_keeper: str, owner: str):
 
 async def nick_autocomplete(interaction: discord.Interaction, current: str):
     global maps
-    players: List[Player] = list(maps[interaction.guild_id].players.values())
+    _map = maps.get(interaction.guild_id)
+    if _map is None:
+        return []
+
+    players: List[Player] = list(_map.players.values())
 
     return [
         app_commands.Choice(name=f'{p.name} [{p.allyTag}]' if p.allyId != 0 else p.name, value=p.name)
