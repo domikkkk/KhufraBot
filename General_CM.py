@@ -111,7 +111,7 @@ async def update_cities(interaction: discord.Interaction):
     try:
         maps[interaction.guild_id].scan_all_cities()
 
-        insert_log(db, interaction, General_Bot.user.name)
+        insert_log(db, interaction, General_Bot.user.name, ika_server=guilds[interaction.guild_id]["id"])
 
         await interaction.followup.send("Zaktualizowano miasta")
     except Exception as e:
@@ -144,7 +144,7 @@ async def get_units(interaction: discord.Interaction, what: app_commands.Choice[
                 to_see += unit_name+': ' + str(player_units[unit_name]) + ", " if player_units[unit_name] != 0 else ""
             embed.add_field(name=player, value=f"{to_see[:-2]}", inline=False)
 
-        insert_log(db, interaction, General_Bot.user.name, params={"what": what.name})
+        insert_log(db, interaction, General_Bot.user.name, params={"what": what.name}, ika_server=guilds[interaction.guild_id]["id"])
 
         await interaction.followup.send(embed=embed)
     except ExpiredSession:
@@ -163,7 +163,7 @@ async def get_stationed_units(interaction: discord.Interaction):
     units = generals[interaction.guild_id].get_stationed_units()
     pages = AttackPages(interaction, units)
 
-    insert_log(db, interaction, General_Bot.user.name)
+    insert_log(db, interaction, General_Bot.user.name, ika_server=guilds[interaction.guild_id]["id"])
 
     await pages.send()
 
@@ -212,7 +212,7 @@ async def get_ally_attacks(interaction: discord.Interaction, nick: str=None):
             view=view
         )
 
-        insert_log(db, interaction, General_Bot.user.name, params={"nick": nick})
+        insert_log(db, interaction, General_Bot.user.name, params={"nick": nick}, ika_server=guilds[interaction.guild_id]["id"])
 
         await register_view(interaction.guild_id, view, msg)
     except Exception as e:
@@ -255,7 +255,7 @@ async def disable(interaction: discord.Interaction, duration: app_commands.Choic
     whom_timeout.append(player)
     date = datetime.fromtimestamp(stamper)
 
-    insert_log(db, interaction, General_Bot.user.name, params={"duration": duration.value})
+    insert_log(db, interaction, General_Bot.user.name, params={"duration": duration.value}, ika_server=guilds[interaction.guild_id]["id"])
 
     await interaction.response.send_message(f"Jesteś zbanowany do {date}", ephemeral=True)
 
@@ -289,7 +289,8 @@ async def check_general():
                                         channels[id].guild.name,
                                         channels[id].id,
                                         channels[id].name,
-                                        message=mes
+                                        message=mes,
+                                        ika_server=guilds[id]["id"]
                                     )
                     await channels[id].send(mes)
             except ExpiredSession:

@@ -53,7 +53,8 @@ def insert_log(
         params: dict={},
         status: str= None,
         action: str= None,
-        message: str=None
+        message: str=None,
+        ika_server: int=None
     ):
     guild = interaction.guild
     channel = interaction.channel
@@ -81,6 +82,9 @@ def insert_log(
 
     if message:
         payload["message"] = message
+    
+    if ika_server:
+        payload["ika_server"] = ika_server
 
     db.insert_log(payload)
 
@@ -96,7 +100,8 @@ def insert_static_log(
         params: dict={},
         status: str= None,
         action: str= None,
-        message: str=None
+        message: str=None,
+        ika_server: int=None
     ):
     payload = {
         "bot": bot,
@@ -118,5 +123,8 @@ def insert_static_log(
 
     if message:
         payload["message"] = message
+    
+    if ika_server:
+        payload["ika_server"] = ika_server
     
     db.insert_log(payload)

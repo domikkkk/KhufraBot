@@ -13,6 +13,7 @@ CREATE OR REPLACE PACKAGE BODY LOGGER AS
         v_action       VARCHAR2(50);
         v_params       CLOB;
         v_message      CLOB;
+        v_ika_server   NUMBER;
     BEGIN
         v_bot          := JSON_VALUE(p_payload, '$.bot');
         v_function     := JSON_VALUE(p_payload, '$.function');
@@ -26,18 +27,19 @@ CREATE OR REPLACE PACKAGE BODY LOGGER AS
         v_action       := JSON_VALUE(p_payload, '$.action');
         v_params       := JSON_VALUE(p_payload, '$.params' RETURNING CLOB);
         v_message      := JSON_VALUE(p_payload, '$.message' RETURNING CLOB);
+        v_ika_server   := JSON_VALUE(p_payload, '$.ika_server' RETURNING NUMBER);
 
         INSERT INTO discord_logs(
             bot, function, guild_id, guild_name,
             channel_id, channel_name,
             user_id, user_name, status,
-            action, params, message
+            action, params, message, ika_server
         )
         VALUES (
             v_bot, v_function, v_guild_id, v_guild_name,
             v_channel_id, v_channel_name,
             v_user_id, v_user_name, v_status,
-            v_action, v_params, v_message
+            v_action, v_params, v_message, v_ika_server
         );
         COMMIT;
     END LOG_DC;

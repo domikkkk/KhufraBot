@@ -188,7 +188,7 @@ async def update_rg(interaction: discord.Interaction, date: str=None):
         await interaction.followup.send("Aktualizuje skarbonki, chwile to potrwa.{}".format(f" Od {date}" if date else ''))
         await analyze_history(channel, interaction.guild_id, date)
 
-        insert_log(db, interaction, Khufra.user.name, params={"date": date.strftime("%Y-%m-%d %H:%M:%S")})
+        insert_log(db, interaction, Khufra.user.name, params={"date": date.strftime("%Y-%m-%d %H:%M:%S")}, ika_server=guilds[interaction.guild_id]["id"])
 
         await interaction.followup.send("Ukończono")
     except ValueError:
@@ -204,7 +204,7 @@ async def save(interaction: discord.Interaction):
     try:
         rg_bots[interaction.guild_id].save_as(interaction.guild_id)
 
-        insert_log(db, interaction, Khufra.user.name)
+        insert_log(db, interaction, Khufra.user.name, ika_server=guilds[interaction.guild_id]["id"])
 
         await interaction.response.send_message("Zapisano")
     except Exception as e:
@@ -219,7 +219,7 @@ async def update_players(interaction: discord.Interaction):
     try:
         maps[interaction.guild_id].scan_map()
 
-        insert_log(db, interaction, Khufra.user.name)
+        insert_log(db, interaction, Khufra.user.name, ika_server=guilds[interaction.guild_id]["id"])
 
         await interaction.followup.send("Zaktualizowano graczy z pliku")
     except Exception as e:
@@ -236,7 +236,7 @@ async def rg_list(interaction: discord.Interaction):
         for ally in ranking:
             response += f'\n- {ally}\t{ranking[ally]:,}'
         
-        insert_log(db, interaction, Khufra.user.name, message=response)
+        insert_log(db, interaction, Khufra.user.name, message=response, ika_server=guilds[interaction.guild_id]["id"])
 
         await interaction.followup.send(response)
     except Exception as e:
@@ -257,7 +257,7 @@ async def owner(interaction: discord.Interaction, name: str):
         for rg_keeper, score in rg_keepers:
             response += f"{rg_keeper} - {rg_bots[interaction.guild_id].rg_keepers[rg_keeper].whose or 'brak właściciela'} rg: {rg_bots[interaction.guild_id].rg_keepers[rg_keeper].rg}\t{round(score, 2)}\n"
     
-        insert_log(db, interaction, Khufra.user.name, params={"name": name}, message=response)
+        insert_log(db, interaction, Khufra.user.name, params={"name": name}, message=response, ika_server=guilds[interaction.guild_id]["id"])
 
         await interaction.followup.send(response)
     except Exception as e:
@@ -333,7 +333,7 @@ async def assign(interaction: discord.Interaction, rg_keeper: str, owner: str):
         if bugs is not None:
             await interaction.followup.send(f"Nie znaleziono takiej skarbonki {bugs[0]}")
         else:
-            insert_log(db, interaction, Khufra.user.name, params={"rg_keeper": rg_keeper, "owner": owner})
+            insert_log(db, interaction, Khufra.user.name, params={"rg_keeper": rg_keeper, "owner": owner}, ika_server=guilds[interaction.guild_id]["id"])
             await interaction.followup.send(f"Pomyślnie przypisano {res[0]} do {res[1]}")
     except Exception as e:
         await error(interaction, e)
@@ -365,7 +365,7 @@ async def player(interaction: discord.Interaction, nick: str):
         player = maps[interaction.guild_id].get_all_cities(nick)
         if not player:
             res = f'Nie znaleziono żadnego podobnego gracza o podanym nicku: {nick}'
-            insert_log(db, interaction, Khufra.user.name, params={"nick": nick}, message=res)
+            insert_log(db, interaction, Khufra.user.name, params={"nick": nick}, message=res, ika_server=guilds[interaction.guild_id]["id"])
             await interaction.followup.send(res)
         else:
             title = f"Info o graczu: {player[0]}"
@@ -389,7 +389,7 @@ async def player(interaction: discord.Interaction, nick: str):
 
                 embed.add_field(name=f"[{pos.x}:{pos.y}]", value=value[:-2], inline=False)
 
-            insert_log(db, interaction, Khufra.user.name, params={"nick": nick})
+            insert_log(db, interaction, Khufra.user.name, params={"nick": nick}, ika_server=guilds[interaction.guild_id]["id"])
             await interaction.followup.send(embed=embed)
     except Exception as e:
         await error(interaction, e)
@@ -424,7 +424,7 @@ async def island(interaction: discord.Interaction, x: int, y: int, ally: str='')
         if ally:
             params["ally"] = ally
 
-        insert_log(db, interaction, Khufra.user.name, params=params)
+        insert_log(db, interaction, Khufra.user.name, params=params, ika_server=guilds[interaction.guild_id]["id"])
 
         await interaction.followup.send(embed=embed)
     except Exception as e:
@@ -441,7 +441,7 @@ async def ally(interaction: discord.Interaction, tag: str):
         players = maps[interaction.guild_id].get_players_for_ally(tag=tag)
         pages = PlayersView(interaction, players, tag)
         msg = await pages.send()
-        insert_log(db, interaction, Khufra.user.name, params={"tag": tag})
+        insert_log(db, interaction, Khufra.user.name, params={"tag": tag}, ika_server=guilds[interaction.guild_id]["id"])
         await register_view(interaction.guild_id, pages, msg)
     except Exception as e:
         await error(interaction, e)
@@ -469,7 +469,8 @@ async def check_generals():
                                           channels[id].id,
                                           channels[id].name,
                                           params={"i": i[id]},
-                                          message=mes
+                                          message=mes,
+                                          ika_server=guilds[id]["id"]
                                         )
 
                         await channels[id].send(mes)
@@ -486,7 +487,8 @@ async def check_generals():
                                           channels[id].id,
                                           channels[id].name,
                                           params={"i": i[id]},
-                                          message=mes
+                                          message=mes,
+                                          ika_server=guilds[id]["id"]
                                         )
 
                         await channels[id].send(mes)
