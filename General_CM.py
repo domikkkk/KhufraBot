@@ -229,7 +229,7 @@ async def get_ally_attacks(interaction: discord.Interaction, nick: str=None):
     app_commands.Choice(name="1h", value=3600),
     app_commands.Choice(name="8h", value=28800),
 ])
-@decorators.check_role(["olek"])
+@decorators.check_role(["olek", "zweryfikowany"])
 @decorators.restrict_to_guilds(guilds)
 async def disable(interaction: discord.Interaction, duration: app_commands.Choice[int]):
     stamper = round(time.time()) + duration.value
