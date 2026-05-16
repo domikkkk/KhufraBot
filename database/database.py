@@ -3,6 +3,33 @@ import json
 import discord
 
 
+class SelectContext:
+    def __init__(self, pool, table, columns=None):
+        self.pool = pool
+        self.table = table
+        self.columns = columns
+        self.conn = None
+        self.cur = None
+
+    def __enter__(self):
+        self.conn = self.pool.acquire()
+        self.cur = self.conn.cursor()
+        if self.columns:
+            cols = ','.join(self.columns)
+        else:
+            cols = '*'
+        self.cur.execute(f"SELECT {cols} FROM {self.table}")
+        return self.cur
+
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            if self.cur:
+                self.cur.close()
+        finally:
+            if self.conn:
+                self.conn.close()
+
+
 class DB:
     def __init__(self, user, password, dsn):
         self.user = user
@@ -44,6 +71,9 @@ class DB:
                     cur.callproc("logger.log_dc", [json.dumps(payload)])
 
         return self._execute_with_retry(_run)
+
+    def select_from(self, table: str, columns=None) -> oracledb.Cursor:
+        return SelectContext(self.pool, table, columns)
 
 
 def insert_log(

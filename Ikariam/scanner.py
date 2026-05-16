@@ -2,6 +2,7 @@ from Ikariam import IkaBot
 import time
 import random
 import json
+from database.db import db
 
 
 class Scanner:
@@ -13,12 +14,18 @@ class Scanner:
             'і': 'i'
         }
 
+    def get_islands_from_db(self):
+        with db.select_from('ISLANDS') as cur:
+            rows = cur.fetchall()
+            islands = {x: [row for row in rows if row[1] == x] for x in set([row[1] for row in rows])}
+            return {x: {row[2]: [row[0], row[3], row[4], row[6]] for row in islands[x]} for x in islands}
+
     def run(self, again=False):
         if again:
             with open(self.path, 'r') as f:
                 islands = json.load(f)
         else:
-            islands = self.bot.get_islands(50, 50, 50)
+            islands = self.get_islands_from_db()
         bugs = []
         for x in islands:
             for y in islands[x]:
