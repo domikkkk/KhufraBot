@@ -297,7 +297,7 @@ def save_cookie(gf_token: str, nick: str, cookie: dict):
             account["cookie"] = cookie
     with open(filename, 'w') as f:
         yaml.dump(data, f, indent=4)
-    print("Succesfully saved cookie...")
+    print("Successfully saved cookie...")
 
 
 def idx(accounts: List[Dict], nick: str):
