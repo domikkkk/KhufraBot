@@ -461,6 +461,9 @@ async def check_generals():
                     if rg_keeper.palm:
                         mes = f"{rg_keeper.name} poszedł pod :palm_tree:"
 
+                        if rg_keeper.old_name and rg_keeper.name != rg_keeper.old_name:
+                            mes += f" Stary nick: {rg_keeper.old_name}"
+
                         insert_static_log(db,
                                           Khufra.user.name,
                                           "check_generals",
@@ -480,7 +483,7 @@ async def check_generals():
                             mes += f" Czyje: {rg_keeper.whose}"
                         
                         if rg_keeper.old_name and rg_keeper.name != rg_keeper.old_name:
-                            mes += f" Stara nazwa skarbonki: {rg_keeper.old_name}"
+                            mes += f" Stary nick: {rg_keeper.old_name}"
                         
                         insert_static_log(db,
                                           Khufra.user.name,
