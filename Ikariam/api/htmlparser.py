@@ -143,23 +143,15 @@ def get_players_id(html: str) -> Dict[str, int]:
     rows = table.find_all("tr")[1:]  # pomijamy header
 
     for row in rows:
-        name_tag = row.find("td", class_="name").find("a")
-        rank = name_tag.find("i")
-        if rank:
-            rank.extract()
+        link = row.find("td", class_="name").find("a")
 
-        username = name_tag.get_text(strip=True)
+        username = link.find("span", class_="avatarName").get_text(strip=True)
 
-        action_cell = row.find("td", class_="action")
-        if not action_cell:
-            continue
-
-        link = action_cell.find("a")
         href = link["href"]
 
         query = urlparse(href).query
-        receiver_id = int(parse_qs(query)["receiverId"][0])
+        avatar_id  = int(parse_qs(query)["avatarId"][0])
 
-        players[username] = receiver_id
+        players[username] = avatar_id 
 
     return players

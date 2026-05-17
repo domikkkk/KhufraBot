@@ -64,7 +64,7 @@ class Scanner:
             islands = json.load(f)
         for bug in bugs:
             x, y = bug
-            id = int(islands[x][y]["id"])
+            id = int(islands[str(x)][str(y)]["id"])
             try:
                 time.sleep(random.randint(8, 12))
                 cities = self.bot.get_island_info(id)

@@ -456,10 +456,10 @@ async def check_generals():
     while not Khufra.is_closed():
         try:
             for id in guilds:
-                res = await loop.run_in_executor(None, rg_bots[id].analize_rg, 50 * i[id])
-                for every_palm in res:
-                    if every_palm[1] == -1:
-                        mes = f"{every_palm[0]} poszedł pod :palm_tree:"
+                rg_keepers = await loop.run_in_executor(None, rg_bots[id].analize_rg, 50 * i[id])
+                for rg_keeper in rg_keepers:
+                    if rg_keeper.palm:
+                        mes = f"{rg_keeper.name} poszedł pod :palm_tree:"
 
                         insert_static_log(db,
                                           Khufra.user.name,
@@ -475,9 +475,12 @@ async def check_generals():
 
                         await channels[id].send(mes)
                     else:
-                        mes = f"{every_palm[0]} zszedł z urlopu. Rg: {every_palm[1]}."
-                        if every_palm[2]:
-                            mes += f" Czyje: {every_palm[2]}"
+                        mes = f"{rg_keeper.name} zszedł z urlopu. Rg: {rg_keeper.rg}."
+                        if rg_keeper.whose:
+                            mes += f" Czyje: {rg_keeper.whose}"
+                        
+                        if rg_keeper.old_name and rg_keeper.name != rg_keeper.old_name:
+                            mes += f" Stara nazwa skarbonki: {rg_keeper.old_name}"
                         
                         insert_static_log(db,
                                           Khufra.user.name,
@@ -524,8 +527,7 @@ async def analyze_history(channel: discord.TextChannel, id: int, date: datetime=
                 owner = match_owner.group(1).strip()
 
         if owner and rg_keeper:
-            if rg_keeper in rg_bots[id].rg_keepers and not rg_bots[id].rg_keepers[rg_keeper].whose:
-                rg_bots[id].write_owner(rg_keeper, owner)
+            rg_bots[id].write_owner(rg_keeper, owner)
 
     async for message in channel.history(limit=None, oldest_first=False, after=date):
         if not message.author.bot:

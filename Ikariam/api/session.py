@@ -83,13 +83,14 @@ class IkaBot:
                      *,
                      index: bool=True,
                      get_html: bool=False,
-                     update_cities: bool=False
+                     update_cities: bool=False,
+                     timeout: requests.Timeout = (5, 10)
                      ) -> bool:
         result = [[0, [0]]]
         link = self.index if index else self.link
         time.sleep(0.5)
         try:
-            result = self.s.post(link, data=data).json()
+            result = self.s.post(link, data=data, timeout=timeout).json()
             if not result:
                 result = self.load_data(data.get("backgroundView", CITY_VIEW))
                 self.data = UpdateData(result[0][1])
@@ -110,6 +111,10 @@ class IkaBot:
                 return False
             if result[0][1][0] == "error":
                 raise ExpiredSession
+        except requests.exceptions.ConnectTimeout:
+            pass
+        except requests.exceptions.ReadTimeout:
+            pass
         except Exception as e:
             print(datetime.now(), e)
         return False
@@ -169,7 +174,7 @@ class IkaBot:
     def get_island_id(self, x, y) -> int:
         island = self.get_islands(x, y, radius=0)
         if len(island) < 1:
-                return -1
+            return -1
         island_id = island[str(x)][str(y)][0]
         return int(island_id)
 
@@ -367,22 +372,22 @@ class IkaBot:
         if self._send_request(data):
             return self.data
 
-    @ensure_action_request
-    def get_player_id(self, nick: str) -> Dict[str, int]:
-        data = {
-            "highscoreType": "score",
-            "offset": -1,
-            "view": "highscore",
-            "sbm": "Submit",
-            "searchUser": nick,
-            "backgroundView": CITY_VIEW,
-            "currentCityId": self.current_city_id,
-            "templateView": "highscore",
-            "actionRequest": self.actionrequest,
-            "ajax": 1
-        }
-        if self._send_request(data, get_html=True):
-            return get_players_id(self.html[1])
+    # @ensure_action_request
+    # def get_player_id(self, nick: str) -> Dict[str, int]:
+    #     data = {
+    #         "highscoreType": "score",
+    #         "offset": 1,
+    #         "view": "highscore",
+    #         "sbm": "Submit",
+    #         "searchUser": nick,
+    #         "backgroundView": CITY_VIEW,
+    #         "currentCityId": self.current_city_id,
+    #         "templateView": "highscore",
+    #         "actionRequest": self.actionrequest,
+    #         "ajax": 1
+    #     }
+    #     if self._send_request(data, get_html=True):
+    #         return self.html[1]
         
     @ensure_action_request
     def send_cultural_goods(self, player_id: int, content: str="") -> Optional[UpdateData]:

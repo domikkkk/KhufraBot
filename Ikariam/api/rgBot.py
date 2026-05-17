@@ -1,20 +1,19 @@
-from Ikariam.api.session import IkaBot, ExpiredSession, ensure_action_request, podciąg
+from Ikariam.api.session import IkaBot, ensure_action_request, podciąg
 import json
-import requests
-from http.client import IncompleteRead
 from typing import Dict, List, Optional, Tuple
 from Ikariam.dataStructure import Rg_Keeper
 from bs4 import BeautifulSoup, Tag
+from urllib.parse import urlparse, parse_qs
 from Ikariam.api.htmlparser import extract_brackets
 
 
 class rgBot(IkaBot):
     def __init__(self, gf_token: str, nick: str) -> None:
         super().__init__(gf_token, nick)
-        self.rg_keepers: Dict[str, Rg_Keeper] = {}
+        self.rg_keepers: Dict[int, Rg_Keeper] = {}
 
     @ensure_action_request
-    def get_rg_highscore(self, place, user=''):
+    def get_rg_highscore(self, place, user='') -> str:
         data = {
             "highscoreType": "army_score_main",  # score
             "offset": place,
@@ -27,57 +26,41 @@ class rgBot(IkaBot):
             "actionRequest": self.actionrequest,
             "ajax": 1
         }
-        y = [[0, [0]]]
-        try:
-            x = self.s.post(self.index, data=data, timeout=(5, 10))
-            y = x.json()
-            self.actionrequest = y[0][1]['actionRequest']
-            return y[1][1][1]
-        except requests.exceptions.RequestException:
-            return None
-        except IncompleteRead:
-            return None
-        except TypeError:
-            if y[0][1][0] == "error":
-                raise ExpiredSession
-            return None
-        except Exception:
-            return None
+        if self._send_request(data=data, index=True, get_html=True):
+            return self.html[1]
 
-    def put_match(self, row: Tag):
+    def put_match(self, row: Tag) -> Optional[Rg_Keeper]:
         title = row.get('title')
         palmtree = True if 'This player is currently on vacation' == title or 'Gracz jest obecnie na urlopie' == title else False
-        name = row.find('span', class_="avatarName").text
-        if name in self.rg_keepers:
-            if palmtree == self.rg_keepers[name].palm:
+        name = row.find('span', class_="avatarName").get_text(strip=True)
+        Id = int(parse_qs(urlparse(row.find("a")["href"]).query)["avatarId"][0])
+        if Id in self.rg_keepers:
+            if palmtree == self.rg_keepers[Id].palm:
                 return None
         rg = row.find('td', class_="score").get('title')
         res = None
-        if name not in self.rg_keepers:
-            self.rg_keepers[name] = Rg_Keeper(rg, palmtree)
+        if Id not in self.rg_keepers:
+            self.rg_keepers[Id] = Rg_Keeper(name, rg, palmtree)
         else:
-            self.rg_keepers[name].rg = rg
-            self.rg_keepers[name].palm = palmtree
-            if not palmtree:
-                res = [name, rg]
-            else:
-                res = [name, -1]
+            self.rg_keepers[Id].rg = rg
+            self.rg_keepers[Id].palm = palmtree
+            self.rg_keepers[Id].old_name = self.rg_keepers[Id].name
+            self.rg_keepers[Id].name = name
+            res = self.rg_keepers[Id]
         return res
 
-    def analize_page(self, html) -> List[List]:
+    def analize_page(self, html: str) -> List[Rg_Keeper]:
         soup = BeautifulSoup(html, 'html.parser')
         table = soup.find('table', class_='table01 highscore')
         every_changed = []
         trs: List[Tag] = table.find_all('tr')
         for row in trs[1:]:
-            res = self.put_match(row)
-            if res is not None:
-                owner_name = self.rg_keepers[res[0]].whose
-                res.append(owner_name)
-                every_changed.append(res)
+            rkeeper = self.put_match(row)
+            if rkeeper is not None:
+                every_changed.append(rkeeper)
         return every_changed
 
-    def analize_rg(self, place, user=''):
+    def analize_rg(self, place, user='') -> List[Rg_Keeper]:
         html = self.get_rg_highscore(place, user)
         if not html:
             return []
@@ -86,11 +69,12 @@ class rgBot(IkaBot):
 
     def guess_rg_holder(self, name) -> list[tuple[str, int]]:
         possibilities = []
-        for rg_name in self.rg_keepers.keys():
+        for Id, rg_keeper in self.rg_keepers.items():
+            rg_name = rg_keeper.name
             score = podciąg(rg_name, name) / max(len(rg_name), len(name))
             if score > 0.85:
-                possibilities.append((rg_name, score))
-        possibilities.sort(key=lambda x: x[1], reverse=True)
+                possibilities.append((Id, rg_name, score))
+        possibilities.sort(key=lambda x: x[2], reverse=True)
         return possibilities
 
     def load_owners(self, rg_keeper: str, owner: str) -> Tuple[Optional[Tuple], Optional[Tuple]]:
@@ -98,22 +82,25 @@ class rgBot(IkaBot):
         rg_names = self.guess_rg_holder(rg_keeper)
         if len(rg_names) == 0:
             return None, (rg_keeper, owner)
-        rg_name = rg_names[0][0]
-        self.rg_keepers[rg_name].whose = owner
-        return (owner, rg_name), None
+        rg_keeper_id = rg_names[0][0]
+        self.rg_keepers[rg_keeper_id].whose = owner
+        return (owner, self.rg_keepers[rg_keeper_id].name), None
 
     def write_owner(self, rg_name: str, owner: str) -> None:
-        self.rg_keepers[rg_name].whose = owner
+        for Id, rg_keeper in self.rg_keepers.items():
+            if not rg_keeper.whose and rg_keeper.name == rg_name:
+                self.rg_keepers[Id].whose = owner
+                return
 
     def save_as(self, id=0):
-        data = {name: vars(self.rg_keepers[name]) for name in self.rg_keepers }
+        data = {Id: vars(self.rg_keepers[Id]) for Id in self.rg_keepers }
         with open(f"rg_info_{id}.json", "w") as f:
             json.dump(data, f, indent=4)
 
     def get_ranking(self) -> Dict[str, int]:
         ranking: Dict[str, int] = {}
-        for name in self.rg_keepers:
-            rg_keeper = self.rg_keepers[name]
+        for Id in self.rg_keepers:
+            rg_keeper = self.rg_keepers[Id]
             if not rg_keeper.whose:
                 continue
             whose = extract_brackets(rg_keeper.whose)

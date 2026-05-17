@@ -68,9 +68,11 @@ class Units:
 
 @dataclass
 class Rg_Keeper:
+    name: str
     rg: str
     palm: bool
     whose: str=None
+    old_name: str=None
 
 
 @dataclass(frozen=True)
