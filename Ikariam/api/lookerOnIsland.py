@@ -29,7 +29,7 @@ class Planter(IkaBot):
                 print(f"Znaleziona: {city.coords} - {city.name}")
 
                 return True
-            time.sleep(1)
+            time.sleep(0.5)
         return False
 
     def lookAfter(self, x, y, how_many_spots=1):
@@ -37,7 +37,7 @@ class Planter(IkaBot):
             return
 
         islandId = self.get_island_id(x, y)
-        time.sleep(1)
+        time.sleep(0.5)
 
         while how_many_spots > 0:
             try:
@@ -46,8 +46,7 @@ class Planter(IkaBot):
                     if city.id == -1 and i != 16:
                         self.plant_colony(PlantColony(desiredPosition=i, transporters=3, destIslandId=islandId))
                         how_many_spots -= 1
-                        time.sleep(1)
             except Exception:
                 pass
             finally:
-                time.sleep(random.randint(8, 12))
+                time.sleep(random.random(7.5, 11.5))
