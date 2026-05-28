@@ -323,7 +323,9 @@ async def a_p(interaction: discord.Interaction, r: int):
 
 
 @Khufra.tree.command(description="Wyznacza czas płynięcia po zakupy...")
-@app_commands.describe(isl1="Kordy 1 wyspy", isl2="Kordy 2 wyspy", d="Czy delfin na 5 włączony?", c="Pojemność statku",  t="Liczba trytonów")
+@app_commands.describe(x1="Kordy x 1 wyspy", y1="Kordy y 1 wyspy", 
+                       x2="Kordy x 2 wyspy", y2="Kordy y 2 wyspy", 
+                       d="Czy delfin na 5 włączony?", c="Pojemność statku",  t="Liczba trytonów")
 @app_commands.choices(d=[
     app_commands.Choice(name="Delfin włączony", value=1),
     app_commands.Choice(name="Brak delfina", value=0),
