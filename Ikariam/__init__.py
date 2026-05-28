@@ -1,4 +1,3 @@
-from .queue import calc, Wyspy
 from .Koszty import Composition, upkeep_h
 from .api.session import IkaBot, ExpiredSession
 from .api.generalBot import General
@@ -8,3 +7,4 @@ from .api.lookerOnIsland import Planter
 from .Islands import Map
 from .scanner import Scanner
 from .dataStructure import *
+from .C.ikacalc import Island as cIsland, Booster, find, distance, get_times, garrison as gc

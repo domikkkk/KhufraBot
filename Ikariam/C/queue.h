@@ -20,6 +20,6 @@ typedef struct {
 
 int compare_time(const void *a, const void *b);
 int rest(float odl);
-pair czasy(island *isl, int n, island dest);
+pair czasy(island *isl, int n, const island *dest);
 miotly *ciag(miotly *m, int n);
 void filter(miotly *m, int *n);

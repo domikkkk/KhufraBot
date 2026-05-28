@@ -1,16 +1,30 @@
-#define DIST 20.0
+#define DIST 16.0
 #define EPSI 0.03
 #define N 25
+
 
 typedef struct {
     int x;
     int y;
 } island;
 
-float distance(island a, island b);
-float calc_time(int h, int min, float sec);
-int compare_t(const void *a, const void *b);
-float *get_distances();
+
+typedef struct {
+    int d;
+    int c;
+    float time;
+} boosters;
 
 
-island *find(island isl, float time);
+typedef struct {
+    void *p;
+    int n;
+} List;
+
+
+float distance(const island *a, const island *b);
+float calc_time(const int h, const int min, const float sec);
+List get_times(const island *from, const island *to);
+
+
+List find(const island *isl, const float time);

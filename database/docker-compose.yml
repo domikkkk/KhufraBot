@@ -4,7 +4,6 @@ services:
     container_name: ikariam-db
     ports:
       - "1566:1521"
-      - "5566:5500"
 
     volumes:
       - oracle_data:/u01/app/oracle/oradata

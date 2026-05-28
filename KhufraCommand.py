@@ -5,7 +5,7 @@ from Common import ME
 import time
 from datetime import datetime, timedelta
 import asyncio
-from Ikariam import rgBot, ExpiredSession, Map, Coords, Cityd, Player
+from Ikariam import rgBot, ExpiredSession, Map, Coords, Cityd, Player, gc
 import random
 import json
 from typing import Dict, Tuple, List
@@ -294,9 +294,6 @@ async def garrison(interaction: discord.Interaction, what: app_commands.Choice[i
             await interaction.response.send_message("Poziom ratusza nie może być mniejszy\
     od 1, zaś muru od 0", ephemeral=True)
             return
-        what = 250 + sum(args) * 50
-        await interaction.response.send_message(what)
-        return
     else:
         if len(args) != 1:
             await interaction.response.send_message("Podaj wyższy poziom budynku morskiego.")
@@ -305,8 +302,8 @@ async def garrison(interaction: discord.Interaction, what: app_commands.Choice[i
             await interaction.response.send_message("Poziom nie może być mniejszy\
     od 1", ephemeral=True)
             return
-        sea = 125 + args[0] * 25
-        await interaction.response.send_message(sea)
+    res = gc(*args)
+    await interaction.response.send_message(res)
 
 
 @Khufra.tree.command(description="Wyznacza liczbę punktów akcji dla podanego\
@@ -382,12 +379,13 @@ async def player(interaction: discord.Interaction, nick: str):
                     cities[city.pos] = []
                 cities[city.pos].append(city)
             
-            for pos in cities:
-                value = ''
-                for city in cities[pos]:
-                    value += f"{city.name} ({city.level}), "
-
-                embed.add_field(name=f"[{pos.x}:{pos.y}]", value=value[:-2], inline=False)
+            with db._cursor() as cur:
+                for pos in cities:
+                    value = ''
+                    wonder = db.get_wonder(cur, pos.x, pos.y)
+                    for city in cities[pos]:
+                        value += f"{city.name} ({city.level}), "
+                    embed.add_field(name=f"[{pos.x}:{pos.y}] {wonder}", value=value[:-2], inline=False)
 
             insert_log(db, interaction, Khufra.user.name, params={"nick": nick}, ika_server=guilds[interaction.guild_id]["id"])
             await interaction.followup.send(embed=embed)

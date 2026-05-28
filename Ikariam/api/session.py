@@ -88,7 +88,6 @@ class IkaBot:
                      ) -> bool:
         result = [[0, [0]]]
         link = self.index if index else self.link
-        time.sleep(0.5)
         try:
             result = self.s.post(link, data=data, timeout=timeout).json()
             if not result:
@@ -361,7 +360,7 @@ class IkaBot:
             "capacity": param.capacity,
             "max_capacity": 5,  # const
             "jetPropulsion": 0,  # dopalacz
-            "transporters": 3,  # na razie const
+            "transporters": param.transporters,  # na razie const
             "position": param.desiredPosition,
             "destinationIslandId": param.destIslandId,
             "backgroundView": ISLAND_VIEW,

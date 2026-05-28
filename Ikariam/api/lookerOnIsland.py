@@ -9,7 +9,7 @@ class Planter(IkaBot):
         super().__init__(gf_token, nick)
 
     def choose_city(self, how_many_spots=1):
-        self.set_action_request()
+        # self.set_action_request()
 
         print("Szukam wyspy z której puścić")
 

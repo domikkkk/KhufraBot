@@ -4,21 +4,14 @@ import discord
 
 
 class SelectContext:
-    def __init__(self, pool, table, columns=None):
+    def __init__(self, pool):
         self.pool = pool
-        self.table = table
-        self.columns = columns
         self.conn = None
         self.cur = None
 
     def __enter__(self):
         self.conn = self.pool.acquire()
         self.cur = self.conn.cursor()
-        if self.columns:
-            cols = ','.join(self.columns)
-        else:
-            cols = '*'
-        self.cur.execute(f"SELECT {cols} FROM {self.table}")
         return self.cur
 
     def __exit__(self, exc_type, exc, tb):
@@ -63,7 +56,6 @@ class DB:
 
             return func(*args, **kwargs)
 
-
     def insert_log(self, payload: dict):
         def _run():
             with self.pool.acquire() as conn:
@@ -72,8 +64,31 @@ class DB:
 
         return self._execute_with_retry(_run)
 
-    def select_from(self, table: str, columns=None) -> oracledb.Cursor:
-        return SelectContext(self.pool, table, columns)
+    def _cursor(self) -> oracledb.Cursor:
+        return SelectContext(self.pool)
+
+    def get_wonder(self, cur: oracledb.Cursor, x: int, y: int) -> str:
+        select_from(cur, 'ISLANDS', 'WONDER', where_clause=f'X = {x} AND Y = {y}')
+        wonder = cur.fetchone()
+        if wonder is None:
+            return None
+        return wonder[0]
+
+    def get_wonder_by_id(self, cur: oracledb.Cursor, id: int) -> str:
+        select_from(cur, 'ISLANDS', 'WONDER', where_clause=f'ID = {id}')
+        wonder = cur.fetchone()
+        if wonder is None:
+            return None
+        return wonder[0]
+
+
+def select_from(cur: oracledb.Cursor, table: str, columns: str=None, *, where_clause: str=None):
+    if columns:
+        cols = ','.join(columns)
+    else:
+        cols = '*'
+    where = f' WHERE {where_clause}' if where else ''
+    cur.execute(f"SELECT {cols} FROM {table}{where}")
 
 
 def insert_log(

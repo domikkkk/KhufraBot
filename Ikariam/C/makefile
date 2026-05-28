@@ -1,8 +1,11 @@
-CC = exec cc
+CC = cc
 
 start:
-	$(CC) -shared -o ika.so Islands.c queue.c -lm -fPIC
-
+	$(CC) -shared -fPIC \
+	$(shell python3-config --includes) \
+	Islands.c queue.c ikacalc.c garrison.c \
+	$(shell python3-config --ldflags) \
+	-o ikacalc.so
 
 test:
-	$(CC) -o main Islands.c main.c -lm
+	$(CC) -o main Islands.c main.c -lm -O3
