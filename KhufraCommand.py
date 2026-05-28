@@ -91,7 +91,11 @@ async def on_ready():
     global maps
     rg_bots = {id: rgBot(guilds[id]["rg_bot"]["gf_token"], guilds[id]["rg_bot"]["nick"]) for id in guilds}
     for id in maps:
-        maps[id].scan_map()
+        try:
+            maps[id].scan_map()
+        except Exception:
+            print(f"Nie wczytano mapy: {id}.json")
+            continue
     Khufra.loop.create_task(check_generals())
 
 
