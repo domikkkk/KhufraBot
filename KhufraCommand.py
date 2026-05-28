@@ -322,7 +322,7 @@ async def a_p(interaction: discord.Interaction, r: int):
     await interaction.response.send_message(f"{p} / {p-2}")
 
 
-@Khufra.tree.command(desription="Wyznacza czas płynięcia po zakupy...")
+@Khufra.tree.command(description="Wyznacza czas płynięcia po zakupy...")
 @app_commands.describe(isl1="Kordy 1 wyspy", isl2="Kordy 2 wyspy", d="Czy delfin na 5 włączony?", c="Pojemność statku",  t="Liczba trytonów")
 @app_commands.choices(d=[
     app_commands.Choice(name="Delfin włączony", value=1),
