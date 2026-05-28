@@ -52,9 +52,7 @@ static PyTypeObject IslandType = {
 
 typedef struct {
     PyObject_HEAD
-    int d;
-    int c;
-    float time;
+    booster boost;
 } BoosterObject;
 
 static PyObject* Booster_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
@@ -63,9 +61,9 @@ static PyObject* Booster_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
     if (!self)
         return NULL;
 
-    self->d = 0;
-    self->c = 0;
-    self->time = 0.0f;
+    self->boost.d = 0;
+    self->boost.c = 0;
+    self->boost.time = 0.0f;
 
     return (PyObject*)self;
 }
@@ -78,9 +76,9 @@ static int Booster_init(BoosterObject *self, PyObject *args, PyObject *kwds)
     if (!PyArg_ParseTuple(args, "iif", &d, &c, &time))
         return -1;
 
-    self->d = d;
-    self->c = c;
-    self->time = time;
+    self->boost.d = d;
+    self->boost.c = c;
+    self->boost.time = time;
 
     return 0;
 }
@@ -91,18 +89,11 @@ static PyObject* Booster_repr(PyObject *self)
 
     return PyUnicode_FromFormat(
         "Booster(d=%d, c=%d, time=%f)",
-        o->d,
-        o->c,
-        o->time
+        o->boost.d,
+        o->boost.c,
+        o->boost.time
     );
 }
-
-static PyMemberDef Booster_members[] = {
-    {"d", T_INT, offsetof(BoosterObject, d), READONLY, ""},
-    {"c", T_INT, offsetof(BoosterObject, c), READONLY, ""},
-    {"time", T_FLOAT, offsetof(BoosterObject, time), READONLY, ""},
-    {NULL}
-};
 
 
 static PyTypeObject BoosterType = {
@@ -114,8 +105,51 @@ static PyTypeObject BoosterType = {
     .tp_new = Booster_new,
     .tp_init = (initproc)Booster_init,
     .tp_repr = Booster_repr,
+};
 
-    .tp_members = Booster_members,
+
+/* =========================
+   TIME OBJECT (SCALAR)
+   ========================= */
+
+typedef struct {
+    PyObject_HEAD
+    Time time;
+} TimeObject;
+
+static PyObject* Time_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
+{
+    TimeObject *self = (TimeObject*)type->tp_alloc(type, 0);
+    return (PyObject*)self;
+}
+
+static int Time_init(TimeObject *self, PyObject *args, PyObject *kwds)
+{
+    int d, h, m, s;
+    if (!PyArg_ParseTuple(args, "iiii", &d, &h, &m, &s))
+        return -1;
+
+    self->time.d = d;
+    self->time.h = h;
+    self->time.m = m;
+    self->time.s = s;
+    return 0;
+}
+
+static PyObject* Time_repr(PyObject *self)
+{
+    TimeObject *o = (TimeObject*)self;
+    return PyUnicode_FromFormat("Time(d=%d, h=%d, m=%d, s=%d)", o->time.d, o->time.h, o->time.m, o->time.s);
+}
+
+static PyTypeObject TimeType = {
+    PyVarObject_HEAD_INIT(NULL, 0)
+    .tp_name = "ikacalc.Time",
+    .tp_basicsize = sizeof(TimeObject),
+    .tp_flags = Py_TPFLAGS_DEFAULT,
+    .tp_new = Time_new,
+    .tp_init = (initproc)Time_init,
+    .tp_repr = Time_repr,
 };
 
 /* =========================
@@ -152,8 +186,8 @@ static PyObject* Generic_iter(PyObject *self)
 
         PyObject *item;
 
-        if (arr->itemsize == sizeof(boosters)) {
-            boosters *b = (boosters*)ptr;
+        if (arr->itemsize == sizeof(booster)) {
+            booster *b = (booster*)ptr;
             item = Py_BuildValue("iif", b->d, b->c, b->time);
         }
         else if (arr->itemsize == sizeof(island)) {
@@ -294,7 +328,7 @@ static PyObject* py_get_times(PyObject *self, PyObject *args)
     return wrap_array(
         l.p,
         l.n,
-        sizeof(boosters),
+        sizeof(booster),
         "iif"
     );
 }
@@ -344,6 +378,22 @@ static PyObject* py_garrison(PyObject *self, PyObject *args)
 }
 
 
+/* GET TIME FROM FLOAT -> TIME */
+static PyObject* py_get_time_from_float(PyObject *self, PyObject *args)
+{
+    float time;
+
+    if (!PyArg_ParseTuple(args, "f", &time))
+        return NULL;
+
+    Time t = get_time_from_float(time);
+
+    TimeObject *obj = PyObject_New(TimeObject, &TimeType);
+    obj->time = t;
+    return (PyObject*)obj;
+}
+
+
 /* =========================
    MODULE
    ========================= */
@@ -353,6 +403,7 @@ static PyMethodDef Methods[] = {
     {"get_times", py_get_times, METH_VARARGS, ""},
     {"find", py_find, METH_VARARGS, ""},
     {"garrison", py_garrison, METH_VARARGS, ""},
+    {"get_time_from_float", py_get_time_from_float, METH_VARARGS, ""},
     {NULL, NULL, 0, NULL}
 };
 
@@ -371,6 +422,7 @@ PyMODINIT_FUNC PyInit_ikacalc(void)
     PyType_Ready(&IslandType);
     PyType_Ready(&BoosterType);
     PyType_Ready(&GenericArrayType);
+    PyType_Ready(&TimeType);
 
     Py_INCREF(&IslandType);
     PyModule_AddObject(m, "Island", (PyObject*)&IslandType);
@@ -380,6 +432,9 @@ PyMODINIT_FUNC PyInit_ikacalc(void)
 
     Py_INCREF(&GenericArrayType);
     PyModule_AddObject(m, "Array", (PyObject*)&GenericArrayType);
+
+    Py_INCREF(&TimeType);
+    PyModule_AddObject(m, "Time", (PyObject*)&TimeType);
 
     return m;
 }

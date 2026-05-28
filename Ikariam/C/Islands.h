@@ -13,7 +13,7 @@ typedef struct {
     int d;
     int c;
     float time;
-} boosters;
+} booster;
 
 
 typedef struct {
@@ -22,9 +22,18 @@ typedef struct {
 } List;
 
 
+typedef struct {
+    int d;
+    int h;
+    int m;
+    int s;
+} Time;
+
+
 float distance(const island *a, const island *b);
 float calc_time(const int h, const int min, const float sec);
 List get_times(const island *from, const island *to);
+Time get_time_from_float(float t);
 
 
 List find(const island *isl, const float time);

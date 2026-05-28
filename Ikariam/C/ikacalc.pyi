@@ -3,9 +3,20 @@ from typing import TypeVar, Generic, TypeAlias
 T = TypeVar("T")
 
 
-class Island: ...
+class Island:
+    x: int
+    y: int
 
-class Booster: ...
+class Booster:
+    d: int
+    c: int
+    time: float
+
+class Time:
+    d: int
+    h: int
+    m: int
+    s: int
 
 class Array(Generic[T]):
     def __len__(self) -> int: ...
@@ -23,3 +34,5 @@ def find(a: cIsland, time: float) -> IslandArray: ...
 def get_times(a: cIsland, b: cIsland) -> BoosterArray: ...
 
 def garrison(a: int, b: int | None = None) -> int: ...
+
+def get_time_from_float(a: float) -> Time: ...
