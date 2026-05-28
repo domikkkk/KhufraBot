@@ -5,7 +5,7 @@ from Common import ME
 import time
 from datetime import datetime, timedelta
 import asyncio
-from Ikariam import rgBot, ExpiredSession, Map, Coords, Cityd, Player, gc
+from Ikariam import rgBot, ExpiredSession, Map, Coords, Cityd, Player, gc, get_time, get_time_from_float, cIsland, Time
 import random
 import json
 from typing import Dict, Tuple, List
@@ -321,6 +321,39 @@ async def a_p(interaction: discord.Interaction, r: int):
     p = 3 + r // 4
     await interaction.response.send_message(f"{p} / {p-2}")
 
+
+@Khufra.tree.command(desription="Wyznacza czas płynięcia po zakupy...")
+@app_commands.describe(isl1="Kordy 1 wyspy", isl2="Kordy 2 wyspy", d="Czy delfin na 5 włączony?", c="Pojemność statku",  t="Liczba trytonów")
+@app_commands.choices(d=[
+    app_commands.Choice(name="Delfin włączony", value=1),
+    app_commands.Choice(name="Brak delfina", value=0),
+])
+@app_commands.choices(t=[
+    app_commands.Choice(name="1 tryton", value=1),
+    app_commands.Choice(name="2 trytony", value=2),
+    app_commands.Choice(name="3 trytony", value=3),
+])
+@app_commands.choices(c=[
+    app_commands.Choice(name="Zwiększona pojemność na 1", value=1),
+    app_commands.Choice(name="Zwiększona pojemność na 2", value=2),
+    app_commands.Choice(name="Zwiększona pojemność na 3", value=3),
+    app_commands.Choice(name="Zwiększona pojemność na 4", value=4),
+    app_commands.Choice(name="Zwiększona pojemność na 5", value=5),
+])
+async def ttime(
+    interaction: discord.Interaction,
+    x1: int, y1: int,
+    x2: int, y2: int,
+    d: app_commands.Choice[int] | None = None,
+    c: app_commands.Choice[int] | None = None,
+    t: app_commands.Choice[int] | None = None,
+):
+    d = d.value if d else 0
+    t = t.value if t else 0
+    c = c.value if c else 0
+    res = get_time(cIsland(x1, y1), cIsland(x2, y2), d, t, c)
+    tim = get_time_from_float(res)
+    await interaction.response.send_message(tim)
 
 
 @Khufra.tree.command(description="Przypisuje właścicieli do skarbonek")

@@ -139,7 +139,7 @@ static int Time_init(TimeObject *self, PyObject *args, PyObject *kwds)
 static PyObject* Time_repr(PyObject *self)
 {
     TimeObject *o = (TimeObject*)self;
-    return PyUnicode_FromFormat("Time(d=%d, h=%d, m=%d, s=%d)", o->time.d, o->time.h, o->time.m, o->time.s);
+    return PyUnicode_FromFormat("Time(days=%d, hours=%d, minutes=%d, seconds=%d)", o->time.d, o->time.h, o->time.m, o->time.s);
 }
 
 static PyTypeObject TimeType = {
