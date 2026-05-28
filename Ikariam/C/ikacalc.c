@@ -320,10 +320,10 @@ static PyObject* py_get_times(PyObject *self, PyObject *args)
 
     PyArg_ParseTuple(args, "OO", &a_obj, &b_obj);
 
-    IslandObject *a = (IslandObject*)a_obj;
-    IslandObject *b = (IslandObject*)b_obj;
+    island *a = &((IslandObject*)a_obj)->isl;
+    island *b = &((IslandObject*)b_obj)->isl;
 
-    List l = get_times(&a->isl, &b->isl);
+    List l = get_times(a, b);
 
     return wrap_array(
         l.p,
@@ -334,13 +334,40 @@ static PyObject* py_get_times(PyObject *self, PyObject *args)
 }
 
 
+/* GET TIME -> FLOAT */
+static PyObject* py_get_time(PyObject *self, PyObject *args, PyObject* kwargs)
+{
+    PyObject *a_obj, *b_obj;
+    int d = 0, t = 0, c = 0;
+
+    static char *kwlist[] = {"a", "b", "d", "t", "c", NULL};
+
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "OO|iii", kwlist, &a_obj, &b_obj, &d, &t, &c))
+        return NULL;
+    
+    if (!PyObject_TypeCheck(a_obj, &IslandType) ||
+        !PyObject_TypeCheck(b_obj, &IslandType)) {
+        PyErr_SetString(PyExc_TypeError, "Expected Island");
+        return NULL;
+    }
+
+    island *a = &((IslandObject*)a_obj)->isl;
+    island *b = &((IslandObject*)b_obj)->isl;
+
+    float time = get_time(a, b, d, t, c);
+
+    return PyFloat_FromDouble(time);
+}
+
+
 /* FIND -> ISLAND ARRAY */
 static PyObject* py_find(PyObject *self, PyObject *args)
 {
     PyObject *isl_obj;
     float time;
 
-    PyArg_ParseTuple(args, "Of", &isl_obj, &time);
+    if (!PyArg_ParseTuple(args, "Of", &isl_obj, &time))
+        return NULL;
 
     IslandObject *isl = (IslandObject*)isl_obj;
 
@@ -401,6 +428,7 @@ static PyObject* py_get_time_from_float(PyObject *self, PyObject *args)
 static PyMethodDef Methods[] = {
     {"distance", py_distance, METH_VARARGS, ""},
     {"get_times", py_get_times, METH_VARARGS, ""},
+    {"get_time", (PyCFunction)py_get_time, METH_VARARGS | METH_KEYWORDS, ""},
     {"find", py_find, METH_VARARGS, ""},
     {"garrison", py_garrison, METH_VARARGS, ""},
     {"get_time_from_float", py_get_time_from_float, METH_VARARGS, ""},

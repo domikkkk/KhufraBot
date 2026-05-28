@@ -110,3 +110,12 @@ Time get_time_from_float(float t)
     time.s = (int)((t - time.m) * 60.0f);
     return time;
 }
+
+
+float get_time(const island *from, const island *to, const int d, const int t, const int c)
+{
+    float dist = distance(from, to);
+    dist = (dist == 0.0f ? 0.5f : dist) * DIST;
+    dist /= (1.0 + (float)d + (float)t) * (1.0 + (float)c / 6.0);
+    return dist;
+}

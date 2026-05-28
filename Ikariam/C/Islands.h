@@ -33,6 +33,7 @@ typedef struct {
 float distance(const island *a, const island *b);
 float calc_time(const int h, const int min, const float sec);
 List get_times(const island *from, const island *to);
+float get_time(const island *from, const island *to, const int d, const int t, const int c);
 Time get_time_from_float(float t);
 
 
