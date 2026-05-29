@@ -68,21 +68,21 @@ class DB:
         return SelectContext(self.pool)
 
     def get_wonder(self, cur: oracledb.Cursor, x: int, y: int) -> str:
-        select_from(cur, 'ISLANDS', 'WONDER', where_clause=f'X = {x} AND Y = {y}')
+        select_from(cur, 'ISLANDS', ['WONDER'], where_clause=f'X = {x} AND Y = {y}')
         wonder = cur.fetchone()
         if wonder is None:
             return None
         return wonder[0]
 
     def get_wonder_by_id(self, cur: oracledb.Cursor, id: int) -> str:
-        select_from(cur, 'ISLANDS', 'WONDER', where_clause=f'ID = {id}')
+        select_from(cur, 'ISLANDS', ['WONDER'], where_clause=f'ID = {id}')
         wonder = cur.fetchone()
         if wonder is None:
             return None
         return wonder[0]
 
 
-def select_from(cur: oracledb.Cursor, table: str, columns: str=None, *, where_clause: str=None):
+def select_from(cur: oracledb.Cursor, table: str, columns: list[str]=None, *, where_clause: str=None):
     if columns:
         cols = ','.join(columns)
     else:
