@@ -87,7 +87,7 @@ def select_from(cur: oracledb.Cursor, table: str, columns: str=None, *, where_cl
         cols = ','.join(columns)
     else:
         cols = '*'
-    where = f' WHERE {where_clause}' if where else ''
+    where = f' WHERE {where_clause}' if where_clause else ''
     cur.execute(f"SELECT {cols} FROM {table}{where}")
 
 
