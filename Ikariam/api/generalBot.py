@@ -131,7 +131,7 @@ class General(IkaBot):
         if not attacks:
             self.active_battles = []
             return
-        places = {}
+        places: Dict[int, List[Attack]] = {}
         whoes = {}
         for attack in attacks.open_battle:
             if attack.whom.cityid not in places:
