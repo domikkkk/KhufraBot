@@ -17,7 +17,7 @@ class Scanner:
 
     def get_islands_from_db(self):
         with db._cursor() as cur:
-            select_from(cur, 'ISLANDS', where_clause=f'server_id = {self.bot.server['number']}')
+            select_from(cur, 'ISLANDS', where_clause=f'server_id = {self.bot.server["number"]}')
             rows = cur.fetchall()
             islands = {x: [row for row in rows if row[1] == x] for x in set([row[1] for row in rows])}
             return {x: {row[2]: [row[0], row[3], row[4], row[6]] for row in islands[x]} for x in islands}
