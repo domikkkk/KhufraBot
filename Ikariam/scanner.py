@@ -4,13 +4,12 @@ import random
 import json
 from database.db import db
 from database.database import select_from
-from pathlib import Path
 
 
 class Scanner:
     def __init__(self, bot: IkaBot, path: str) -> None:
         self.bot = bot
-        self.path = Path(path)
+        self.path = path
         self.different_letters = {
             'с': 'c',
             'і': 'i'
@@ -82,7 +81,7 @@ class Scanner:
             json.dump(islands, f, indent=4)
         
         with db._cursor() as cur:
-            cur.callproc("loader_utils.load_file", [self.path.name])
+            cur.callproc("loader_utils.load_file", [f"{self.bot.server["number"]}.json"])
             cur.callproc("loader_utils.load_all", [self.bot.server["number"]])
 
     def get_mapped(self, string: str):
