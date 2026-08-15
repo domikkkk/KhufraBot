@@ -158,14 +158,15 @@ class Troops:
     medycy: int
     spartanie: int
 
-    def build_dict_for_movement(self):
+    def build_dict_for_movement(self, *, all = False, upkeep = True):
         result = {}
         troops = asdict(self)
         cargo_army = 'cargo_army_'
         for troop in troops:
             data = Units.from_troops[troop]
-            if troops[troop] > 0:
-                result[cargo_army+data[0]+'_upkeep'] = data[1]
+            if all or troops[troop] > 0:
+                if upkeep:
+                    result[cargo_army+data[0]+'_upkeep'] = data[1]
                 result[cargo_army+data[0]] = troops[troop]
         return result
 
@@ -184,14 +185,15 @@ class Fleets:
     balony: int
     pomoce: int
 
-    def build_dict_for_movement(self):
+    def build_dict_for_movement(self, *, all = False, upkeep = True):
         result = {}
         fleets = asdict(self)
         cargo_fleet = 'cargo_fleet_'
         for fleet in fleets:
             data = Units.from_fleets[fleet]
-            if fleets[fleet] > 0:
-                result[cargo_fleet+data[0]+'_upkeep'] = data[1]
+            if all or fleets[fleet] > 0:
+                if upkeep:
+                    result[cargo_fleet+data[0]+'_upkeep'] = data[1]
                 result[cargo_fleet+data[0]] = fleets[fleet]
         return result
 

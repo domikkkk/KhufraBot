@@ -8,3 +8,4 @@ from .Islands import Map
 from .scanner import Scanner
 from .dataStructure import *
 from .C.ikacalc import Island as cIsland, Booster, Time, find, distance, get_times, get_time, garrison as gc, get_time_from_float
+from .api.hydra import Hydra

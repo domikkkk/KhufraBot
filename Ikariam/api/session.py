@@ -421,21 +421,21 @@ class IkaBot:
         for city in island_info:
             if city.name != target_city_name:
                 continue
-            if city.state != '':
+            if city.state == 'vacation':
                 continue
             if ownerName and city.ownerName != ownerName:
                 continue
             possible_cities.append(city)
         if len(possible_cities) > 1:
             raise Exception('To many cities')
-        
+
         data = troops.build_dict_for_movement()
         data["actionRequest"] = self.actionrequest
-        data["function"] = "sendArmyPlunderSea"
+        data["function"] = "sendArmyPlunderSea" if self.current_island_id != destIslandId else 'sendArmyPlunderLand'
         data["ajax"] = 1
         data["action"] = "transportOperations"
         data["currentIslandId"] = self.current_island_id
-        data["transporter"] = self.data.headerdata.freeTransporters - 10
+        data["transporter"] = self.data.headerdata.freeTransporters - 5
         data["barbarianVillage"] = 0
         data["backgroundView"] = ISLAND_VIEW
         data["templateView"] = "plunder"
@@ -465,16 +465,3 @@ class IkaBot:
 
 
 # ---------------------------------------------------------------------------------------
-
-    @ensure_action_request
-    def get_abyssal_stats(self):
-        data = {
-            "view": "abyssalAmbushParticipate",
-            "activeTab": "participateShips",
-            "backgroundView": "workmap_iso",
-            "templateView": "abyssalAmbushParticipate",
-            "actionRequest": self.actionrequest,
-            "ajax": 1
-        }
-        if self._send_request(data, get_html=True):
-            return self.updateTemplateData
