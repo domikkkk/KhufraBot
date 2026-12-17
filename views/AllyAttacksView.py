@@ -44,7 +44,7 @@ class MultiSelect(Select):
         embed = discord.Embed(
             title=title,
             description=f"Gracz: {battle.where.name}",
-            color=(lambda: random.randint(0, 0xffffff)%(0xffffff+1))(),
+            color=(lambda: random.randint(0, 0xffffff))(),
             timestamp=datetime.now()
         )
         for attack in battle.actions:

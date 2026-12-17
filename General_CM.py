@@ -11,7 +11,7 @@ import decorators
 from datetime import datetime
 from dataclasses import asdict
 import time
-from views import AttackPages, AllyAttacksView, MAX_VIEWS
+from views import AttackPages, AllyAttacksView, UnitsView, MAX_VIEWS
 from database.db import db
 from database.database import insert_log, insert_static_log
 
@@ -37,7 +37,7 @@ whom_timeout: List[str] = []
 active_views: Dict[int, List[Tuple[AllyAttacksView, discord.Message]]] = {}
 guild_locks: Dict[int, asyncio.Lock] = {}
 
-get_color = lambda: random.randint(0, 0xffffff)%(0xffffff+1)
+get_color = lambda: random.randint(0, 0xffffff)
 
 
 
@@ -61,7 +61,7 @@ async def register_view(guild_id: int, view: AllyAttacksView, msg):
 
 
 async def error(interaction: discord.Interaction, e: Exception):
-    me = interaction.client.get_user(ME)
+    # me = interaction.client.get_user(ME)
     message = f'Coś poszło nie tak ... {e}'
     if interaction.response.is_done():
         await interaction.followup.send(message, ephemeral=True)
@@ -76,6 +76,16 @@ async def error(interaction: discord.Interaction, e: Exception):
     message = f'Osoba {person} na kanale {canal} miała problem z funkcją {function}'
 
     insert_log(db, interaction, General_Bot.user.name, status="ERROR", message=message)
+
+
+def get_general(interaction: discord.Interaction) -> General:
+    global generals
+    global exception_generals
+    if exception_generals.get(interaction.guild_id):
+        if interaction.channel.id == guilds[interaction.guild_id]["exceptions"]["general"]["general_commends"]:
+            return exception_generals[interaction.guild_id]
+        return generals[interaction.guild_id]
+    return generals[interaction.guild_id]
 
 
 def create_maps() -> Dict[int, Dict]:
@@ -94,7 +104,10 @@ async def on_ready():
     print(synced)
     global generals
     global maps
+    global exception_generals
     generals = {id: General(guilds[id]["general"]["gf_token"], guilds[id]["general"]["nick"]) for id in guilds if guilds[id]["name"] == "Leto"}
+    exception_generals = {id: General(guilds[id]["exceptions"]["general"]["gf_token"], guilds[id]["exceptions"]["general"]["nick"]) for id in guilds if "exceptions" in guilds[id] and "general" in guilds[id]["exceptions"]}
+
     try:
         for id in generals:
             maps[id].scan_all_cities()
@@ -127,26 +140,17 @@ async def update_cities(interaction: discord.Interaction):
 @decorators.check_role([])
 @decorators.restrict_to_guilds(guilds)
 async def get_units(interaction: discord.Interaction, what: app_commands.Choice[int]):
-    global generals
+    general = get_general(interaction)
     await interaction.response.defer()
     try:
-        units = generals[interaction.guild_id].check_alliance_units(what.value)
+        units = general.check_alliance_units(what.value)
         units_names = list(asdict(list(units.values())[0]).keys())
-        embed = discord.Embed(
-            title="Ląd sojuszu" if what.value else "Flota sojuszu",
-            color=get_color(),
-            timestamp=datetime.now()
-        )
-        for player in units:
-            to_see = ""
-            for unit_name in units_names:
-                player_units = asdict(units[player])
-                to_see += unit_name+': ' + str(player_units[unit_name]) + ", " if player_units[unit_name] != 0 else ""
-            embed.add_field(name=player, value=f"{to_see[:-2]}", inline=False)
+
+        pages = UnitsView(interaction, units, what.value, units_names)
 
         insert_log(db, interaction, General_Bot.user.name, params={"what": what.name}, ika_server=guilds[interaction.guild_id]["id"])
 
-        await interaction.followup.send(embed=embed)
+        await pages.send()
     except ExpiredSession:
         await interaction.followup.send(f"<@{ME}> potrzebna nowa sesja.")
         exit(0)
@@ -158,9 +162,9 @@ async def get_units(interaction: discord.Interaction, what: app_commands.Choice[
 @decorators.check_role([])
 @decorators.restrict_to_guilds(guilds)
 async def get_stationed_units(interaction: discord.Interaction):
-    global generals
+    general = get_general(interaction)
     await interaction.response.defer()
-    units = generals[interaction.guild_id].get_stationed_units()
+    units = general.get_stationed_units()
     pages = AttackPages(interaction, units)
 
     insert_log(db, interaction, General_Bot.user.name, ika_server=guilds[interaction.guild_id]["id"])
@@ -169,8 +173,8 @@ async def get_stationed_units(interaction: discord.Interaction):
 
 
 async def nick_autocomplete(interaction: discord.Interaction, current: str):
-    global generals
-    battles = generals[interaction.guild_id].active_battles
+    general = get_general(interaction)
+    battles = general.active_battles
 
     players = list(set([player.who.name for battle in battles for player in battle.actions]))
 
@@ -187,11 +191,11 @@ async def nick_autocomplete(interaction: discord.Interaction, current: str):
 @decorators.check_role([])
 @decorators.restrict_to_guilds(guilds)
 async def get_ally_attacks(interaction: discord.Interaction, nick: str=None):
-    global generals
+    general = get_general(interaction)
     global maps
     await interaction.response.defer(thinking=True)
     try:
-        battles = generals[interaction.guild_id].active_battles
+        battles = general.active_battles
         if nick:
             battles = [battle for battle in battles if any(player.who.name == nick for player in battle.actions)]
 
@@ -266,7 +270,10 @@ async def check_general():
     global maps
     pos = lambda coord: f"[{coord.x}:{coord.y}] "
     loop = asyncio.get_running_loop()
+
     channels = {id: General_Bot.get_channel(guilds[id]["general"]["general_warnings"]) for id in guilds if guilds[id]["name"] == "Leto"}
+    exception_channels = {id: General_Bot.get_channel(guilds[id]["exceptions"]["general"]["general_warnings"]) for id in guilds if "exceptions" in guilds[id] and "general" in guilds[id]["exceptions"]}
+
     while not General_Bot.is_closed():
         await asyncio.sleep(120)
         for id in channels:
@@ -300,12 +307,54 @@ async def check_general():
                 with open("general_error.txt", 'a') as f:
                     f.write(str(e))
 
+        for id in exception_channels:
+            try:
+                attacks = await loop.run_in_executor(None, exception_generals[id].analyse_attacks)
+                for attack in attacks:
+                    whom = attack.whom.name
+                    if attack.who.name in "Barbarzyńcy":
+                        continue
+                    coord_from = maps[id].cities.get(attack.who.cityid)
+                    coord_to = maps[id].cities.get(attack.whom.cityid)
+                    coord_from = pos(coord_from) if coord_from else ''
+                    coord_to = pos(coord_to) if coord_to else ''
+                    mes = f"<t:{attack.when}:R> {attack.action} - {attack.who.name} {attack.who.f} {coord_from}=> {whom} {attack.whom.f} {coord_to}- units: {attack.units}"
+                    insert_static_log(db,
+                                        General_Bot.user.name,
+                                        "check_general",
+                                        id,
+                                        exception_channels[id].guild.name,
+                                        exception_channels[id].id,
+                                        exception_channels[id].name,
+                                        message=mes,
+                                        ika_server=guilds[id]["id"]
+                                    )
+                    await exception_channels[id].send(mes)
+            except ExpiredSession:
+                await exception_channels[id].send(f"<@{ME}> potrzebna nowa sesja.")
+                exit(0)
+            except Exception as e:
+                with open("general_error.txt", 'a') as f:
+                    f.write(str(e))
+
+
         await asyncio.sleep(120)
+
         for id in channels:
             try:
                 await loop.run_in_executor(None, generals[id].analyse_Ally_attacks)
             except ExpiredSession:
                 await channels[id].send(f"<@{ME}> potrzebna nowa sesja.")
+                exit(0)
+            except Exception as e:
+                with open("general_error2.txt", 'a') as f:
+                    f.write(str(e))
+        
+        for id in exception_channels:
+            try:
+                await loop.run_in_executor(None, exception_generals[id].analyse_Ally_attacks)
+            except ExpiredSession:
+                await exception_channels[id].send(f"<@{ME}> potrzebna nowa sesja.")
                 exit(0)
             except Exception as e:
                 with open("general_error2.txt", 'a') as f:

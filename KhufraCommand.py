@@ -26,7 +26,7 @@ intents.reactions = True
 
 # logging.basicConfig(filename="Khufra.log", level=logging.DEBUG, format='%(levelname)s - %(asctime)s - %(message)s')
 Khufra = commands.Bot(command_prefix='?', intents=intents)
-get_color = lambda: random.randint(0, 0xffffff)%(0xffffff+1)
+get_color = lambda: random.randint(0, 0xffffff)
 
 active_views: Dict[int, List[Tuple[discord.ui.View, discord.Message]]] = {}
 guild_locks: Dict[int, asyncio.Lock] = {}

@@ -49,4 +49,5 @@ class Planter(IkaBot):
             except Exception:
                 pass
             finally:
-                time.sleep(random.uniform(7.5, 11.5))
+                #time.sleep(random.uniform(8, 10))
+                time.sleep(random.uniform(3, 4.5))
